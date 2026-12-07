@@ -65,7 +65,7 @@ img{
 
 .only-menu{
   display: none;
-  @include res(s-m-l){
+  @include res(menu){
     display: block;
   }
 }

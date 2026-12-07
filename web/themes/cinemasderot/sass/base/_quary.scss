@@ -29,4 +29,7 @@
   @if $media == width {
     @media (min-width: 1025px) and (max-width: 1860px) { @content; }
   }
+  @if $media == menu {
+    @media (max-width: 1200px) { @content; }
+  }
 }
