@@ -1,3 +1,9 @@
+.hamburger{
+    @include res(xl){
+        margin-left: 260px;
+    }
+}
+
 .nav-icon{
     width: 23px;
     height: 22px;
@@ -336,6 +342,9 @@ header{
     }
     .buttons{
         display: flex;
+        @include res(xl){
+            margin-left: 40px;
+        }
         .month{
             @media (min-width: 1631px) and (max-width: 1830px) {
                 margin-left: 50px;
@@ -444,13 +453,13 @@ body.open-menu{
         }
         &:nth-child(5){
             left: 5px;
-            @include res(s-m-l){
+            @include res(menu){
                 top: 12px;
             }
         }
         &:nth-child(6){
             left: calc(50% - 5px);
-            @include res(s-m-l){
+            @include res(menu){
                 top: 12px;
             }
         }
