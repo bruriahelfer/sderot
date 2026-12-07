@@ -152,7 +152,7 @@ header{
                 font-size: 1em;
                 padding-left: 30px;
                 padding-top: 0;
-                @media (min-width: 1351px) and (max-width:1630px){
+                @media (min-width: 1201px) and (max-width:1630px){
                     padding-left: 0px;
                     font-size: 0.9em;
                     a{
@@ -388,7 +388,6 @@ header{
             }
             @include res(xxl){
                 width: 160px;
-                font-size: 1em;
             }
             @include res(xl){
                 width: 130px;
