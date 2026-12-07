@@ -203,16 +203,19 @@
         }
     }
     .field--name-field-contact-content{
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: center;
         margin-top: 10px;
         .paragraph--type--icon{
             margin: 0 5px;
         }
         > .field__item:last-child:nth-child(2){
             width: 100%;
+        }
+        .paragraph--type--icons{
+            .field--name-field-icons{
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
         }
     }
     .paragraph--type--icon{
