@@ -14,7 +14,7 @@
     transition: .5s ease-in-out;
     cursor: pointer;
     z-index: 100;
-    @include res(s-m-l){
+    @include res(menu){
         margin-left: 67px;
         width: 30px;
         height: 27px;
