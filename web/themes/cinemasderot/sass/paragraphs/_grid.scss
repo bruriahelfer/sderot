@@ -181,6 +181,13 @@
                 }
             }
         }
+        &.number-of-rows-3{
+            > .views-row,  > .paragraph{
+                &:nth-child(3n){
+                    margin-left: 0;
+                }
+            }
+        }
     }
     .field--name-field-grid-link {
         text-align: center;
