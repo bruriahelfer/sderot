@@ -165,10 +165,13 @@
         &:not(.number-of-rows-2) > .paragraph:nth-child(3n+1), &:not(.number-of-rows-2) > .views-row:nth-child(3n+1){
             margin-left: 0;
         }
-    }
-    .number-of-rows-2{
-        > .views-row,  > .paragraph{
-            width: calc(50% - 24px);
+        &.number-of-rows-2{
+            > .views-row,  > .paragraph{
+                width: calc(50% - 18px);
+                &:nth-child(2n+1){
+                    margin-left: 0;
+                }
+            }
         }
     }
     .field--name-field-grid-link {
