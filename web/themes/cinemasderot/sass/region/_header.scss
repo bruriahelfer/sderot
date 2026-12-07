@@ -369,7 +369,7 @@ header{
             &:hover{
                 background-color: #000;
             }
-            @include res(menu){
+            @include res(s-m-l){
                 margin-right: 0;
             }
             img{
@@ -382,10 +382,12 @@ header{
             @include res(xxl){
                 width: 160px;
             }
-            @include res(s-m-l){
+            @include res(menu){
                 font-size: 0.8em;
+                padding: 7px 4px;                
+            }
+            @include res(s-m-l){
                 width: 90px;
-                padding: 7px 4px;
             }
         }
         .calend-icon a{
