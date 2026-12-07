@@ -110,6 +110,9 @@ header{
         }
         .block-block-content-file{
             margin-left: 10px;
+            @media (min-width: 1351px) and (max-width:1630px){
+                font-size: 0.9em;
+            }
             .file{
                 padding: 0;
             }
