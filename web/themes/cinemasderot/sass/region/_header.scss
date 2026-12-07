@@ -99,6 +99,7 @@ header{
             margin-right: 0;
             position: fixed;
             width: 75%;
+            max-width: 400px;
             height: 100%;
             background-color: $default;
             right: -75%;
@@ -125,8 +126,11 @@ header{
             .file--application-pdf {
                 background: none;
             }
-            @include res(xl-xxl){
+            @include res(xxl){
                 font-size: 0.8em;
+            }
+            @include res(xl){
+                font-size: 1.1em;
             }
             @include res(l){
                 font-size: 1.1em;
