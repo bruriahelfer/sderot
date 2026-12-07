@@ -42,6 +42,11 @@
                 color: $red;
                 font-weight: bold;
             }  
+            .image{
+                img{
+                    width: 100%;
+                }
+            }
             .text{
                 height: 100%;
                 .content{
@@ -168,6 +173,9 @@
         &.number-of-rows-2{
             > .views-row,  > .paragraph{
                 width: calc(50% - 18px);
+                @include res(s-m-l){
+                    width: 100%;
+                }
                 &:nth-child(2n+1){
                     margin-left: 0;
                 }
