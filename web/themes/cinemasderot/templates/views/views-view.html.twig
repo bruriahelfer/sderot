@@ -37,7 +37,6 @@
     'view-id-' ~ id,
     'view-display-id-' ~ display_id,
     dom_id ? 'js-view-dom-id-' ~ dom_id,
-    'number-of-rows-' ~ view.result|length
   ]
 %}
 <div{{ attributes.addClass(classes) }}>
@@ -63,7 +62,7 @@
   {% endif %}
 
   {% if rows %}
-    <div class="view-content">
+    <div class="view-content number-of-rows-{{ view.result|length }}">
       {{ rows }}
     </div>
   {% elseif empty %}
