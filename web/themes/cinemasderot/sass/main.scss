@@ -269,6 +269,13 @@ main{
   }
 }
 
+body .accessibility-trigger.aioa-default-icon div button{
+  @media (min-width: 1351px) and (max-width:1630px){
+    width: 35px !important;
+    height: 35px !important;
+  }
+}
+
 .popup-wrapper{
   display: none;
   position: fixed;

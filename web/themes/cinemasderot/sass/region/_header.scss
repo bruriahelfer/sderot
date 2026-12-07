@@ -60,12 +60,13 @@ header{
         padding: 10px 0;
     }
     .width-wrapper{
-        display: -webkit-box;
         display: flex;
-        -webkit-box-pack: justify;
-                justify-content: space-between;
-        -webkit-box-align: center;
-                align-items: center;
+        justify-content: space-between;
+        align-items: center;
+        @media (min-width: 1351px) and (max-width:1630px){
+            padding-left: 30px;
+            padding-right: 30px;
+        }   
     }
     .region-logo{
         .block-system-branding-block{
@@ -147,6 +148,15 @@ header{
                 list-style: none;
                 font-size: 1em;
                 padding-left: 30px;
+                padding-top: 0;
+                @media (min-width: 1351px) and (max-width:1630px){
+                    padding-left: 0px;
+                    a{
+                        margin-left: 8px;
+                        padding-left: 8px;
+                        border-left: 1px solid;
+                    }
+                }
                 @include res(xxl){
                     font-size: 0.8em;
                 }
@@ -317,11 +327,13 @@ header{
         }
     }
     .buttons{
-        display: -webkit-box;
         display: flex;
         .month{
-            @media (max-width: 1830px) {
+            @media (min-width: 1631px) and (max-width: 1830px) {
                 margin-left: 50px;
+            }
+            @media (min-width: 1351px) and (max-width:1630px){
+                margin-left: 30px;
             }
         }
         .calendar-icon, .calend-icon a{
@@ -342,6 +354,10 @@ header{
             display: flex;
             align-items: center;
             justify-content: center;
+            @media (min-width: 1351px) and (max-width:1630px){
+                font-size: 0.85em;
+                padding: 10px 0;
+            }
             &:hover{
                 background-color: #000;
             }
@@ -371,6 +387,19 @@ header{
                 font-size: 0.8em;
                 width: 90px;
                 padding: 7px 4px;
+            }
+        }
+        .calend-icon a{
+            @media (min-width: 1351px) and (max-width:1630px){
+                width: 145px;
+            }
+        }
+        .calendar-icon{
+            @media (min-width: 1351px) and (max-width:1630px){
+                width: 120px;
+                img{
+                    margin-right: 8px;
+                }
             }
         }
     }
