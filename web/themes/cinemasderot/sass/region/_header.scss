@@ -382,19 +382,19 @@ header{
             @include res(xxl){
                 width: 160px;
             }
-            @include res(menu){
+            @include res(s-m-l){
                 font-size: 0.8em;
                 width: 90px;
                 padding: 7px 4px;
             }
         }
         .calend-icon a{
-            @media (min-width: 1201px) and (max-width:1630px){
+            @media (min-width: 1025px) and (max-width:1630px){
                 width: 145px;
             }
         }
         .calendar-icon{
-            @media (min-width: 1201px) and (max-width:1630px){
+            @media (min-width: 1025px) and (max-width:1630px){
                 width: 120px;
                 img{
                     margin-right: 8px;
