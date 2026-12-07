@@ -343,7 +343,7 @@ header{
             @media (min-width: 1631px) and (max-width: 1830px) {
                 margin-left: 50px;
             }
-            @media (min-width: 1351px) and (max-width:1630px){
+            @media (min-width: 1201px) and (max-width:1630px){
                 margin-left: 30px;
             }
         }
@@ -365,7 +365,7 @@ header{
             display: flex;
             align-items: center;
             justify-content: center;
-            @media (min-width: 1351px) and (max-width:1630px){
+            @media (min-width: 1201px) and (max-width:1630px){
                 font-size: 0.85em;
                 padding: 10px 0;
             }
@@ -401,12 +401,12 @@ header{
             }
         }
         .calend-icon a{
-            @media (min-width: 1351px) and (max-width:1630px){
+            @media (min-width: 1201px) and (max-width:1630px){
                 width: 145px;
             }
         }
         .calendar-icon{
-            @media (min-width: 1351px) and (max-width:1630px){
+            @media (min-width: 1201px) and (max-width:1630px){
                 width: 120px;
                 img{
                     margin-right: 8px;
