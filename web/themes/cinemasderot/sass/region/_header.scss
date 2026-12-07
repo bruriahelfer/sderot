@@ -1,6 +1,7 @@
 .hamburger{
     @include res(xl){
         margin-left: 260px;
+        width: 30px;
     }
 }
 
