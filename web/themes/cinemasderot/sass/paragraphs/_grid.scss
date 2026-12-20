@@ -207,7 +207,7 @@
         }
     }
     &.black_red{
-        background: url(/themes/cinemasderot/images/grid-black-bg.svg) repeat-y left top #000;
+        background: url(/themes/cinemasderot/images/grid-black-bg.svg) repeat-y left top #fff;
         padding: 70px 0 40px!important;
         width: 100% !important;
         @include res(xl-xxl){
@@ -226,15 +226,6 @@
                 @include res(s-m){
                     padding-left: 40px;
                 }
-            }
-        }
-        .field--name-field-title{
-            color: #fff;
-        }
-        .content{
-            color: #fff;
-            a{
-                color: #fff;
             }
         }
     }
