@@ -176,4 +176,18 @@ function cinemasderot_views_pre_render(Drupal\views\ViewExecutable $view) {
   }
 }
 
+/**
+ * Implements hook_preprocess_HOOK() for menu_link_content.
+ *
+ * menu_item_fields 1.x prints the whole entity render array from inside its own
+ * template. Drupal 11 treats that as recursive rendering and prints nothing, so
+ * keep only the fields. Can be removed after updating the module to 2.x.
+ */
+function cinemasderot_preprocess_menu_link_content(&$variables) {
+  if (isset($variables['content']['#menu_link_content'])) {
+    $children = \Drupal\Core\Render\Element::children($variables['content']);
+    $variables['content'] = array_intersect_key($variables['content'], array_flip($children));
+  }
+}
+
 ?>
