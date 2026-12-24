@@ -2,12 +2,18 @@
 
 namespace Drupal\Tests\rdf\Functional\Rest;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
 use Drupal\Tests\rest\Functional\EntityResource\XmlEntityNormalizationQuirksTrait;
 
 /**
+ * Tests XML Basic authentication for RDF mappings.
+ *
  * @group rest
  */
+#[Group('rest')]
+#[RunTestsInSeparateProcesses]
 class RdfMappingXmlBasicAuthTest extends RdfMappingResourceTestBase {
 
   use BasicAuthResourceTestTrait;
@@ -31,7 +37,7 @@ class RdfMappingXmlBasicAuthTest extends RdfMappingResourceTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $mimeType = 'text/xml; charset=UTF-8';
+  protected static $mimeType = 'text/xml; charset=utf-8';
 
   /**
    * {@inheritdoc}

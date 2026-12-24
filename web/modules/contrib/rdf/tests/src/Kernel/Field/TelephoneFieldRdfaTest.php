@@ -2,13 +2,16 @@
 
 namespace Drupal\Tests\rdf\Kernel\Field;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\entity_test\Entity\EntityTest;
+use Drupal\rdf\RdfMappingHelper;
 
 /**
  * Tests RDFa output by telephone field formatters.
- *
- * @group rdf
  */
+#[Group('rdf')]
+#[RunTestsInSeparateProcesses]
 class TelephoneFieldRdfaTest extends FieldRdfaTestBase {
 
   /**
@@ -16,25 +19,28 @@ class TelephoneFieldRdfaTest extends FieldRdfaTestBase {
    *
    * @var string
    */
-  protected $testValue;
+  protected string $testValue;
 
   /**
    * {@inheritdoc}
    */
-  protected $fieldType = 'telephone';
+  protected string $fieldType = 'telephone';
 
   /**
    * {@inheritdoc}
    */
   protected static $modules = ['telephone', 'text'];
 
+  /**
+   * {@inheritdoc}
+   */
   protected function setUp(): void {
     parent::setUp();
 
     $this->createTestField();
 
     // Add the mapping.
-    $mapping = rdf_get_mapping('entity_test', 'entity_test');
+    $mapping = \Drupal::service(RdfMappingHelper::class)->getMapping('entity_test', 'entity_test');
     $mapping->setFieldMapping($this->fieldName, [
       'properties' => ['schema:telephone'],
     ])->save();
@@ -48,11 +54,14 @@ class TelephoneFieldRdfaTest extends FieldRdfaTestBase {
   /**
    * Tests the field formatters.
    */
-  public function testAllFormatters() {
+  public function testAllFormatters(): void {
     // Tests the plain formatter.
     $this->assertFormatterRdfa(['type' => 'string'], 'http://schema.org/telephone', ['value' => $this->testValue]);
     // Tests the telephone link formatter.
-    $this->assertFormatterRdfa(['type' => 'telephone_link'], 'http://schema.org/telephone', ['value' => 'tel:' . $this->testValue, 'type' => 'uri']);
+    $this->assertFormatterRdfa(['type' => 'telephone_link'], 'http://schema.org/telephone', [
+      'value' => 'tel:' . $this->testValue,
+      'type' => 'uri',
+    ]);
 
     $formatter = [
       'type' => 'telephone_link',

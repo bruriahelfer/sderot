@@ -42,6 +42,7 @@ module.exports = {
     'components/ckeditor': ['./styles/components/ckeditor.scss'],
     'components/ckeditor5': ['./styles/components/ckeditor5.scss'],
     'components/coffee': ['./styles/components/coffee.scss'],
+    'components/content_moderation': ['./styles/components/content_moderation.scss'],
     'components/contextual_links': ['./styles/components/contextual_links.scss'],
     'components/description_toggle': ['./styles/components/description_toggle.scss'],
     'components/dialog': ['./styles/components/dialog.scss'],
@@ -65,6 +66,7 @@ module.exports = {
     'components/settings_tray_edit': ['./styles/components/settings_tray_edit.scss'],
     'components/settings': ['./styles/components/settings.scss'],
     'components/sidebar': ['./styles/components/sidebar.scss'],
+    'components/status': ['./styles/components/status.scss'],
     'components/tableselect': ['./styles/components/tableselect.scss'],
     'components/tabs': ['./styles/components/tabs.scss'],
     'components/term_reference_tree': ['./styles/components/term_reference_tree.scss'],
@@ -245,6 +247,7 @@ module.exports = {
           sizes: false
         },
         svgo: {
+          floatPrecision: 2,
           plugins: [
             {
               name: 'removeAttrs',

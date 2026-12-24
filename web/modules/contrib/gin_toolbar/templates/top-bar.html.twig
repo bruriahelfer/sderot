@@ -4,4 +4,4 @@
  * Include top-bar.html.twig template from Gin.
  */
 #}
-{% include '@gin/navigation/top-bar--gin.html.twig' ignore missing %}
+{{ include(['@' ~ active_theme() ~ '/navigation/top-bar--gin.html.twig', '@gin/navigation/top-bar--gin.html.twig'], ignore_missing: true) }}

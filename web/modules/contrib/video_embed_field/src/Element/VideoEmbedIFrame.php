@@ -2,21 +2,15 @@
 
 namespace Drupal\video_embed_field\Element;
 
-use Drupal\Core\Render\Element\RenderElement;
+use Drupal\Core\Render\Element\RenderElementBase;
 use Drupal\Core\Template\Attribute;
 
 /**
  * Providers an element design for embedding iframes.
  *
  * @RenderElement("video_embed_iframe")
- *
- * Extending RenderElement is required for Drupal 9 compatibility.
- *
- * @see https://www.drupal.org/i/3562351
- *
- * @phpstan-ignore-next-line
  */
-class VideoEmbedIFrame extends RenderElement {
+class VideoEmbedIFrame extends RenderElementBase {
 
   /**
    * {@inheritdoc}

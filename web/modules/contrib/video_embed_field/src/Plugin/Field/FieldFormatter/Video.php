@@ -72,7 +72,7 @@ class Video extends FormatterBase implements ContainerFactoryPluginInterface {
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
-    return new self(
+    return new static(
       $plugin_id,
       $plugin_definition,
       $configuration['field_definition'],
@@ -98,7 +98,15 @@ class Video extends FormatterBase implements ContainerFactoryPluginInterface {
       }
       else {
         $autoplay = $this->currentUser->hasPermission('never autoplay videos') ? FALSE : $this->getSetting('autoplay');
-        $element[$delta] = $provider->renderEmbedCode($this->getSetting('width'), $this->getSetting('height'), $autoplay);
+        $options = [
+          'width' => $this->getSetting('width'),
+          'height' => $this->getSetting('height'),
+          'autoplay' => $autoplay,
+          'title_format' => $this->getSetting('title_format') ?? NULL,
+          'use_title_fallback' => $this->getSetting('title_fallback') ?? TRUE,
+          'loading' => $this->getSetting('loading') ?? static::defaultSettings()['loading'],
+        ];
+        $element[$delta] = $provider->renderEmbed($options);
         $element[$delta]['#cache']['contexts'][] = 'user.permissions';
 
         $element[$delta] = [
@@ -127,6 +135,9 @@ class Video extends FormatterBase implements ContainerFactoryPluginInterface {
       'width' => '854',
       'height' => '480',
       'autoplay' => TRUE,
+      'title_format' => '@provider | @title',
+      'title_fallback' => TRUE,
+      'loading' => 'lazy',
     ];
   }
 
@@ -174,6 +185,32 @@ class Video extends FormatterBase implements ContainerFactoryPluginInterface {
       '#size' => 20,
       '#states' => $responsive_checked_state,
     ];
+    $elements['title_format'] = [
+      '#title' => $this->t('Title format'),
+      '#description' => $this->t('The title will be used in an attribute; include the tokens @title and/or @provider.'),
+      '#type' => 'textfield',
+      '#default_value' => $this->getSetting('title_format'),
+      '#required' => TRUE,
+    ];
+    $elements['title_fallback'] = [
+      '#title' => $this->t('Use a fallback title'),
+      '#description' => $this->t('If the title could not be retrieved from the provider, use a fallback (often its ID). Otherwise the title will be omitted altogether.'),
+      '#type' => 'checkbox',
+      '#default_value' => $this->getSetting('title_fallback'),
+    ];
+    $loading_options = [
+      'lazy' => $this->t('Lazy (<em>loading="lazy"</em>)'),
+      'eager' => $this->t('Eager (<em>loading="eager"</em>)'),
+    ];
+    $elements['loading'] = [
+      '#title' => $this->t('Video loading mode'),
+      '#type' => 'select',
+      '#default_value' => $this->getSetting('loading'),
+      '#options' => $loading_options,
+      '#description' => $this->t('Select the loading attribute for video iframes. <a href=":link">Learn more about the loading attribute for iframes.</a>', [
+        ':link' => 'https://html.spec.whatwg.org/multipage/urls-and-fetching.html#lazy-loading-attributes',
+      ]),
+    ];
     return $elements;
   }
 
@@ -187,6 +224,14 @@ class Video extends FormatterBase implements ContainerFactoryPluginInterface {
       '@dimensions' => $dimensions,
       '@autoplay' => $this->getSetting('autoplay') ? $this->t(', autoplaying') : '',
     ]);
+
+    $loading = $this->getSetting('loading');
+    if ($loading) {
+      $summary[] = $this->t('Video loading: @loading', [
+        '@loading' => $loading,
+      ]);
+    }
+
     return $summary;
   }
 

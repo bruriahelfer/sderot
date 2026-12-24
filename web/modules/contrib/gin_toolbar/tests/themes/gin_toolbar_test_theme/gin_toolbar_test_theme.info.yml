@@ -1,0 +1,12 @@
+name: 'Gin Toolbar test theme'
+type: theme
+description: 'Ships its own navigation template, like Stable 9 since Drupal 11.3.'
+package: Testing
+base theme: false
+hidden: true
+core_version_requirement: ^11
+
+# Information added by Drupal.org packaging script on 2026-12-22
+version: '3.0.4'
+project: 'gin_toolbar'
+datestamp: 1797956402

@@ -2,17 +2,23 @@
 
 namespace Drupal\gin;
 
+use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Ajax\AjaxHelperTrait;
 use Drupal\Core\DependencyInjection\ClassResolverInterface;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Theme\ThemeManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
+
+include_once __DIR__ . '/../gin.theme';
+_gin_include_theme_includes();
 
 /**
  * Service to handle content form overrides.
@@ -78,6 +84,14 @@ class GinContentFormHelper implements ContainerInjectionInterface {
     if ($this->isModalOrOffcanvas()) {
       $form['is_ajax_request'] = ['#weight' => -1];
       return FALSE;
+    }
+
+    // A rebuild of the same form, such as a confirmation step, can come
+    // without actions. Drop the actions kept from the previous build: their
+    // #groups still point at the form groups that the rebuild cleared.
+    $form_actions = _gin_form_actions();
+    if (($form_actions['#gin_form_id'] ?? NULL) === $form_id) {
+      _gin_form_actions([]);
     }
 
     // Save form types and behaviors.
@@ -148,18 +162,37 @@ class GinContentFormHelper implements ContainerInjectionInterface {
         if ($widget_type === 'checkbox') {
           $form['status']['#group'] = 'status';
         }
+
+        if (isset($form['moderation_state']['widget'][0])) {
+          $form['#attached']['library'][] = 'gin/content_moderation';
+
+          // Move the moderation state into the status container.
+          $form['moderation_state']['#group'] = 'status';
+
+          // The sticky bar renders outside the form, so link every input of
+          // the widget back to it.
+          $form['moderation_state']['#gin_form_html_id'] = $form['#id'];
+          $form['moderation_state']['#after_build'][] = [self::class, 'moderationStateAfterBuild'];
+
+          $form['moderation_state']['widget'][0]['#attributes']['class'][] = 'gin--moderation-state';
+
+          // Keep the select label for screen readers only.
+          if (isset($form['moderation_state']['widget'][0]['state'])) {
+            $form['moderation_state']['widget'][0]['state']['#title_display'] = 'invisible';
+          }
+        }
       }
 
       // Helper item to move focus to sticky header.
       $form['gin_move_focus_to_sticky_bar'] = [
-        '#markup' => '<a href="#" class="visually-hidden" role="button" gin-move-focus-to-sticky-bar>Moves focus to sticky header actions</a>',
+        '#markup' => '<a href="#" class="visually-hidden" role="button" gin-move-focus-to-sticky-bar>' . $this->t('Moves focus to sticky header actions') . '</a>',
         '#weight' => 999,
       ];
 
       // Attach library.
       $form['#attached']['library'][] = 'gin/more_actions';
 
-      $form['#after_build'][] = 'gin_form_after_build';
+      $form['#after_build'][] = [self::class, 'formAfterBuild'];
     }
 
     // Remaining changes only apply to content forms.
@@ -199,6 +232,9 @@ class GinContentFormHelper implements ContainerInjectionInterface {
         '#weight' => 1000,
       ];
       $form['#attached']['library'][] = 'gin/sidebar';
+
+      // Tell formAfterBuild() that this form has the Gin sidebar.
+      $form['#gin_has_sidebar'] = TRUE;
 
       // Create gin_sidebar group.
       $form['gin_sidebar'] = [
@@ -248,6 +284,213 @@ class GinContentFormHelper implements ContainerInjectionInterface {
   }
 
   /**
+   * Links moderation state inputs to the form they were moved out of.
+   *
+   * @param array $element
+   *   The moderation state element.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   *
+   * @return array
+   *   The element.
+   */
+  public static function moderationStateAfterBuild(array $element, FormStateInterface $form_state): array {
+    self::setFormAttribute($element, $element['#gin_form_html_id']);
+    return $element;
+  }
+
+  /**
+   * Sets the form attribute on an element's inputs, recursively.
+   *
+   * @param array $element
+   *   The built element.
+   * @param string $form_id
+   *   The HTML ID of the form.
+   */
+  protected static function setFormAttribute(array &$element, string $form_id): void {
+    if (!empty($element['#input'])) {
+      $element['#attributes']['form'] = $form_id;
+    }
+    foreach (Element::children($element) as $key) {
+      self::setFormAttribute($element[$key], $form_id);
+    }
+  }
+
+  /**
+   * Helper function to remember the form actions after form has been built.
+   */
+  public static function formAfterBuild(array $form, FormStateInterface $form_state): array {
+    // In some cases the form might be cached, including the `after_build`
+    // callback, but maybe Gin is not the active theme anymore.
+    // In that case `gin.theme` and the included files there won't be loaded, so
+    // we better do an early return.
+    if (!_gin_is_active()) {
+      return $form;
+    }
+
+    // Hide the sidebar and its toggle when nothing visible ends up in it,
+    // e.g. forms added via hook_gin_content_form_routes() or users without
+    // access to any of the sidebar fields. Only content forms that got the
+    // Gin sidebar in formAlter() qualify: other forms may own an unrelated
+    // 'advanced' element.
+    if (!empty($form['#gin_has_sidebar']) && isset($form['advanced']) && !self::sidebarHasVisibleContent($form, $form_state)) {
+      $form['#gin_sidebar_empty'] = TRUE;
+      $form['advanced']['#access'] = FALSE;
+      $form['gin_sidebar']['#access'] = FALSE;
+      unset($form['gin_sticky_actions']['gin_sidebar_toggle'], $form['gin_sidebar_overlay']);
+    }
+
+    // Allowlist for visible actions.
+    $includes = ['save', 'submit', 'preview'];
+
+    // Secondary action container options.
+    $form['gin_sticky_actions']['more_actions']['more_actions_items']['#weight'] = 2;
+    $form['gin_sticky_actions']['more_actions']['more_actions_items']['#attributes']['class'] = ['gin-more-actions__menu'];
+
+    // Build actions.
+    foreach (Element::children($form['actions']) as $key) {
+      $button = ($form['actions'][$key]) ?? [];
+
+      if (!($button['#access'] ?? TRUE)) {
+        continue;
+      }
+
+      if (_gin_module_is_active('navigation')) {
+        $form['gin_sticky_actions']['actions'][$key] = $button;
+      }
+
+      // The media_type_add_form form is a special case.
+      // @see https://www.drupal.org/project/gin/issues/3534385
+      // @see \Drupal\media\MediaTypeForm::actions
+      if ($button['#type'] ?? '' === 'submit' || $form['#form_id'] === 'media_type_add_form') {
+        // Update button.
+        $button['#attributes']['id'] = 'gin-sticky-' . $button['#id'];
+        $button['#attributes']['form'] = $form['#id'];
+        $button['#attributes']['data-drupal-selector'] = 'gin-sticky-' . $button['#attributes']['data-drupal-selector'];
+        $button['#attributes']['data-gin-sticky-form-selector'] = $button['#attributes']['data-drupal-selector'];
+
+        // Add the button to the form actions array.
+        if (_gin_module_is_active('navigation') || in_array($key, $includes, TRUE) || !empty($button['#gin_action_item'])) {
+          $form['gin_sticky_actions']['actions'][$key] = $button;
+        }
+        // Add to more menu.
+        else {
+          $form['gin_sticky_actions']['more_actions']['more_actions_items'][$key] = $button;
+        }
+      }
+      // Else add button to more menu.
+      elseif (!in_array($key, $includes, TRUE)) {
+        $form['gin_sticky_actions']['more_actions']['more_actions_items'][$key] = $button;
+        $form['gin_sticky_actions']['more_actions']['more_actions_items'][$key]['#attributes']['form'] = $button['#id'];
+      }
+    }
+
+    if (_gin_module_is_active('navigation')) {
+      unset($form['gin_sticky_actions']['more_actions']);
+    }
+
+    if (isset($form['gin_sticky_actions'])) {
+      $form['gin_sticky_actions']['#gin_form_id'] = $form['#form_id'];
+    }
+    _gin_form_actions($form['gin_sticky_actions'] ?? NULL);
+    unset($form['gin_sticky_actions']);
+
+    return $form;
+  }
+
+  /**
+   * Checks whether the content form sidebar has any visible content.
+   *
+   * The sidebar is the 'advanced' element. It renders its own children and
+   * the members of its form group, i.e. the elements anywhere in the form
+   * whose #group is 'advanced', such as the delta element of the path widget.
+   * Members can be groups themselves, e.g. 'meta' or 'revision_information'.
+   * The walk follows the form groups that were collected while the form was
+   * built, see \Drupal\Core\Render\Element\RenderElementBase::processGroup().
+   *
+   * @param array $form
+   *   The built form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   *
+   * @return bool
+   *   TRUE if at least one element in the sidebar renders content.
+   *
+   * @see self::rendersContent()
+   */
+  protected static function sidebarHasVisibleContent(array $form, FormStateInterface $form_state): bool {
+    $visited = [];
+    return self::rendersContent($form['advanced'], $form_state->getGroups(), $visited);
+  }
+
+  /**
+   * Checks whether a built form element renders any content.
+   *
+   * - Elements without access, value elements and Gin's own 'gin_sidebar'
+   *   render nothing.
+   * - Wrappers (container, details, fieldset and vertical tabs, or elements
+   *   without a type that only hold children) render content only if one of
+   *   their children or one of the members of their own form group does.
+   *   Children that are rendered by another form group are skipped here, they
+   *   count where that group renders.
+   * - Every other element renders content, including hidden inputs, so that
+   *   hiding the sidebar never drops a submitted value.
+   *
+   * @param array $element
+   *   The built form element.
+   * @param array $groups
+   *   The form groups, keyed by the #parents of the group element.
+   * @param array $visited
+   *   The keys of the groups whose members were checked already, to stop on
+   *   cyclic group references.
+   *
+   * @return bool
+   *   TRUE if the element renders content.
+   */
+  protected static function rendersContent(array $element, array $groups, array &$visited): bool {
+    $access = $element['#access'] ?? TRUE;
+    if ($access === FALSE || ($access instanceof AccessResultInterface && !$access->isAllowed())) {
+      return FALSE;
+    }
+    $type = $element['#type'] ?? NULL;
+    if ($type === 'value' || ($element['#array_parents'] ?? NULL) === ['gin_sidebar']) {
+      return FALSE;
+    }
+    $children = Element::children($element);
+    $is_wrapper = in_array($type, ['container', 'details', 'fieldset', 'vertical_tabs'], TRUE)
+      || ($type === NULL && $children && !isset($element['#markup']) && !isset($element['#plain_text']));
+    if (!$is_wrapper) {
+      return TRUE;
+    }
+
+    $group = isset($element['#parents']) ? implode('][', $element['#parents']) : NULL;
+    foreach ($children as $key) {
+      $child = $element[$key];
+      // A child registered as member of another existing group is rendered
+      // by that group instead.
+      // @see \Drupal\Core\Render\Element\RenderElementBase::preRenderGroup()
+      $child_group = $child['#group'] ?? NULL;
+      if ($child_group !== NULL && $child_group !== $group && isset($child['#groups']) && !empty($groups[$child_group]['#group_exists'])) {
+        continue;
+      }
+      if (self::rendersContent($child, $groups, $visited)) {
+        return TRUE;
+      }
+    }
+
+    if ($group === NULL || empty($groups[$group]['#group_exists']) || isset($visited[$group])) {
+      return FALSE;
+    }
+    $visited[$group] = TRUE;
+    foreach (Element::children($groups[$group]) as $key) {
+      if (self::rendersContent($groups[$group][$key], $groups, $visited)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
    * Sticky action buttons.
    *
    * @param array $form
@@ -267,6 +510,11 @@ class GinContentFormHelper implements ContainerInjectionInterface {
     // Sets default to TRUE if setting is enabled.
     $sticky_action_buttons = $settings->get('sticky_action_buttons') ? TRUE : FALSE;
 
+    // Always enable if navigation is active.
+    if (_gin_module_is_active('navigation')) {
+      $sticky_action_buttons = TRUE;
+    }
+
     // API check.
     $form_ids = $this->moduleHandler->invokeAll('gin_ignore_sticky_form_actions');
     $this->moduleHandler->alter('gin_ignore_sticky_form_actions', $form_ids);
@@ -279,6 +527,7 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       strpos($form_id, '_preview_form') !== FALSE ||
       strpos($form_id, '_delete_form') !== FALSE ||
       strpos($form_id, '_confirm_form') !== FALSE ||
+      str_ends_with($form_id, '_confirm') ||
       strpos($form_id, 'views_ui_add_') !== FALSE ||
       strpos($form_id, 'views_ui_config_') !== FALSE ||
       strpos($form_id, 'views_ui_edit_') !== FALSE ||
@@ -359,6 +608,13 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       ($route_name === 'entity.group_relationship.create_form' && substr($this->routeMatch->getParameter('plugin_id'), 0, 11) === "group_node:")
     ) {
       $is_content_form = TRUE;
+    }
+
+    // On a content form route, only the entity form is the content form, not
+    // other forms on the page, e.g. a block form.
+    // @see https://www.drupal.org/project/gin/issues/3546700
+    if ($is_content_form && $form_state && !$form_state->getFormObject() instanceof EntityFormInterface) {
+      return FALSE;
     }
 
     return $is_content_form;

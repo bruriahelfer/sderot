@@ -26,17 +26,17 @@ class GinToolbarActiveTrail extends MenuActiveTrail {
       'entity.node.edit_form',
     ])) {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['system.admin_content', []],
+        [$route_name, $route_params],
+        ['system.admin_content', []],
       ]);
     }
 
     // Create Content.
     if ($route_name === 'node.add') {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['node.add_page', []],
-            ['system.admin_content', []],
+        [$route_name, $route_params],
+        ['node.add_page', []],
+        ['system.admin_content', []],
       ]);
     }
 
@@ -48,33 +48,33 @@ class GinToolbarActiveTrail extends MenuActiveTrail {
       'entity.media.add_form',
     ])) {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['entity.media.collection', []],
+        [$route_name, $route_params],
+        ['entity.media.collection', []],
       ]);
     }
 
     // Create Media.
     if ($route_name === 'entity.media.add_form') {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['entity.media.add_page', []],
-            ['entity.media.collection', []],
+        [$route_name, $route_params],
+        ['entity.media.add_page', []],
+        ['entity.media.collection', []],
       ]);
     }
 
     // Files.
     if ($route_name === 'view.files.page_1') {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['view.files.page_1 ', []],
+        [$route_name, $route_params],
+        ['view.files.page_1 ', []],
       ]);
     }
 
     // Blocks.
     if ($route_name === 'entity.block_content.collection') {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['entity.block_content.collection', []],
+        [$route_name, $route_params],
+        ['entity.block_content.collection', []],
       ]);
     }
 
@@ -84,8 +84,8 @@ class GinToolbarActiveTrail extends MenuActiveTrail {
       'user.role.settings',
     ])) {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['entity.user.collection', []],
+        [$route_name, $route_params],
+        ['entity.user.collection', []],
       ]);
     }
 
@@ -97,8 +97,8 @@ class GinToolbarActiveTrail extends MenuActiveTrail {
       'dblog.search',
     ])) {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['system.admin_reports', []],
+        [$route_name, $route_params],
+        ['system.admin_reports', []],
       ]);
     }
 
@@ -108,8 +108,8 @@ class GinToolbarActiveTrail extends MenuActiveTrail {
       'devel.admin_settings',
     ])) {
       $link = $this->getLinkByRoutes($menu_name, [
-            [$route_name, $route_params],
-            ['system.admin_config', []],
+        [$route_name, $route_params],
+        ['system.admin_config', []],
       ]);
     }
 

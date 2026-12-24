@@ -6,12 +6,12 @@
 #}
 {% if core_navigation %}
   {% if secondary_toolbar_frontend %}
-    {% include '@gin/navigation/toolbar--gin--secondary.html.twig' ignore missing %}
+    {{ include(['@' ~ active_theme() ~ '/navigation/toolbar--gin--secondary.html.twig', '@gin/navigation/toolbar--gin--secondary.html.twig'], ignore_missing: true) }}
   {% endif %}
 {% else %}
-  {% include '@gin/navigation/toolbar--gin.html.twig' ignore missing %}
+  {{ include(['@' ~ active_theme() ~ '/navigation/toolbar--gin.html.twig', '@gin/navigation/toolbar--gin.html.twig'], ignore_missing: true) }}
 
   {% if secondary_toolbar_frontend and toolbar_variant != 'classic' %}
-    {% include '@gin_toolbar/toolbar--gin--secondary--frontend.html.twig' ignore missing %}
+    {{ include('@gin_toolbar/toolbar--gin--secondary--frontend.html.twig', ignore_missing: true) }}
   {% endif %}
 {% endif %}

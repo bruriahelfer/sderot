@@ -8,8 +8,27 @@ use EasyRdf\Parser\Rdfa;
 
 /**
  * Defines a trait for parsing RDF properties from HTML.
+ *
+ * Relies on the composing test class providing drupalGet() — for functional
+ * tests via UiHelperTrait (BrowserTestBase), and for kernel tests via
+ * HttpKernelUiHelperTrait (KernelTestBase). Pulling in UiHelperTrait here
+ * would conflict with HttpKernelUiHelperTrait's assertSession(): WebAssert
+ * return type when composed into a kernel test.
  */
 trait RdfParsingTrait {
+
+  /**
+   * Runs an easyrdf callback with E_DEPRECATED suppressed.
+   */
+  private function withEasyRdf(callable $callback): mixed {
+    $previous = error_reporting(error_reporting() & ~E_DEPRECATED);
+    try {
+      return $callback();
+    }
+    finally {
+      error_reporting($previous);
+    }
+  }
 
   /**
    * Checks if a html document contains a resource with a given property value.
@@ -36,12 +55,13 @@ trait RdfParsingTrait {
    *
    * @throws \EasyRdf\Exception
    */
-  protected function hasRdfProperty($html, $base_uri, $resource, $property, array $value) {
-    $parser = $this->getInstanceParser();
-    $graph = $this->getInstanceGraph();
-    $parser->parse($graph, $html, 'rdfa', $base_uri);
-
-    return $graph->hasProperty($resource, $property, $value);
+  protected function hasRdfProperty(string $html, string $base_uri, string $resource, string $property, array $value): bool {
+    return $this->withEasyRdf(function () use ($html, $base_uri, $resource, $property, $value): bool {
+      $parser = new Rdfa();
+      $graph = new Graph();
+      $parser->parse($graph, $html, 'rdfa', $base_uri);
+      return $graph->hasProperty($resource, $property, $value);
+    });
   }
 
   /**
@@ -71,12 +91,14 @@ trait RdfParsingTrait {
    *
    * @throws \EasyRdf\Exception
    */
-  protected function hasRdfChildProperty($html, $base_uri, $resource, $parent_property, string $child_property, array $value) {
-    $parser = $this->getInstanceParser();
-    $graph = $this->getInstanceGraph();
-    $parser->parse($graph, $html, 'rdfa', $base_uri);
-    $node = $graph->get($resource, $parent_property);
-    return $graph->hasProperty($node, $child_property, $value);
+  protected function hasRdfChildProperty(string $html, string $base_uri, string $resource, string $parent_property, string $child_property, array $value): bool {
+    return $this->withEasyRdf(function () use ($html, $base_uri, $resource, $parent_property, $child_property, $value): bool {
+      $parser = new Rdfa();
+      $graph = new Graph();
+      $parser->parse($graph, $html, 'rdfa', $base_uri);
+      $node = $graph->get($resource, $parent_property);
+      return $graph->hasProperty($node, $child_property, $value);
+    });
   }
 
   /**
@@ -94,11 +116,14 @@ trait RdfParsingTrait {
    *
    * @throws \EasyRdf\Exception
    */
-  protected function getElementByRdfTypeCount(Url $url, $base_uri, $type) {
-    $parser = $this->getInstanceParser();
-    $graph = $this->getInstanceGraph();
-    $parser->parse($graph, $this->drupalGet($url), 'rdfa', $base_uri);
-    return count($graph->allOfType($type));
+  protected function getElementByRdfTypeCount(Url $url, string $base_uri, string $type): int {
+    $html = $this->drupalGet($url);
+    return $this->withEasyRdf(function () use ($html, $base_uri, $type): int {
+      $parser = new Rdfa();
+      $graph = new Graph();
+      $parser->parse($graph, $html, 'rdfa', $base_uri);
+      return count($graph->allOfType($type));
+    });
   }
 
   /**
@@ -116,11 +141,14 @@ trait RdfParsingTrait {
    *
    * @throws \EasyRdf\Exception
    */
-  protected function getElementRdfType(Url $url, $base_uri, $resource_uri) {
-    $parser = $this->getInstanceParser();
-    $graph = $this->getInstanceGraph();
-    $parser->parse($graph, $this->drupalGet($url), 'rdfa', $base_uri);
-    return $graph->type($resource_uri);
+  protected function getElementRdfType(Url $url, string $base_uri, string $resource_uri): ?string {
+    $html = $this->drupalGet($url);
+    return $this->withEasyRdf(function () use ($html, $base_uri, $resource_uri): ?string {
+      $parser = new Rdfa();
+      $graph = new Graph();
+      $parser->parse($graph, $html, 'rdfa', $base_uri);
+      return $graph->type($resource_uri);
+    });
   }
 
   /**
@@ -140,43 +168,13 @@ trait RdfParsingTrait {
    *
    * @throws \EasyRdf\Exception
    */
-  protected function rdfElementIsBlankNode($html, $base_uri, $resource_uri, $property) {
-    $parser = $this->getInstanceParser();
-    $graph = $this->getInstanceGraph();
-    $parser->parse($graph, $html, 'rdfa', $base_uri);
-    return $graph->get($resource_uri, $property)->isBnode();
-  }
-
-  /**
-   * Gets a new instance of EasyRdf\Parser\Rdfa or EasyRdf_Parser_Rdfa.
-   *
-   * @return \EasyRdf\Parser\Rdfa|\EasyRdf_Parser_Rdfa
-   *   The instance.
-   *
-   * @todo Clean this up in drupal:10.0.0.
-   * @see https://www.drupal.org/node/3176468
-   */
-  private function getInstanceParser() {
-    if (class_exists('EasyRdf\Parser\Rdfa')) {
-      return new Rdfa();
-    }
-    return new \EasyRdf_Parser_Rdfa();
-  }
-
-  /**
-   * Gets a new instance of EasyRdf\Graph or EasyRdf_Graph.
-   *
-   * @return \EasyRdf\Graph|\EasyRdf_Graph
-   *   The instance.
-   *
-   * @todo Clean this up in drupal:10.0.0.
-   * @see https://www.drupal.org/node/3176468
-   */
-  private function getInstanceGraph() {
-    if (class_exists('EasyRdf\Graph')) {
-      return new Graph();
-    }
-    return new \EasyRdf_Graph();
+  protected function rdfElementIsBlankNode(string $html, string $base_uri, string $resource_uri, string $property): bool {
+    return $this->withEasyRdf(function () use ($html, $base_uri, $resource_uri, $property): bool {
+      $parser = new Rdfa();
+      $graph = new Graph();
+      $parser->parse($graph, $html, 'rdfa', $base_uri);
+      return $graph->get($resource_uri, $property)->isBnode();
+    });
   }
 
 }

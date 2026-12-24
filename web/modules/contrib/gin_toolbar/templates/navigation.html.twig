@@ -5,7 +5,7 @@
  */
 #}
 {% if secondary_toolbar_frontend and core_navigation and not is_backend %}
-  {% include '@gin_toolbar/toolbar--gin--secondary--frontend.html.twig' ignore missing %}
+  {{ include('@gin_toolbar/toolbar--gin--secondary--frontend.html.twig', ignore_missing: true) }}
 {% endif %}
 
-{% include '@gin/navigation/navigation.html.twig' ignore missing %}
+{{ include(['@' ~ active_theme() ~ '/navigation/navigation.html.twig', '@gin/navigation/navigation.html.twig'], ignore_missing: true) }}

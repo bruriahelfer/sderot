@@ -62,7 +62,7 @@ class VideoEmbedField extends MediaSourceBase {
     switch ($attribute_name) {
       case 'default_name':
         if ($provider = $this->providerManager->loadProviderFromInput($url)) {
-          return $provider->getName();
+          return $provider->getName('@provider | @title');
         }
         return parent::getMetadata($media, 'default_name');
 
@@ -99,7 +99,7 @@ class VideoEmbedField extends MediaSourceBase {
         return parent::getMetadata($media, 'thumbnail_uri');
     }
 
-    return FALSE;
+    return parent::getMetadata($media, $attribute_name);
   }
 
   /**

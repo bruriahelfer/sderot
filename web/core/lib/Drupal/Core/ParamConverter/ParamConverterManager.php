@@ -3,7 +3,9 @@
 namespace Drupal\Core\ParamConverter;
 
 use Drupal\Core\Routing\RouteObjectInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\Routing\RouteCollection;
+use Symfony\Contracts\Service\ServiceCollectionInterface;
 
 /**
  * Manages converter services for converting request parameters to full objects.
@@ -14,30 +16,40 @@ use Symfony\Component\Routing\RouteCollection;
 class ParamConverterManager implements ParamConverterManagerInterface {
 
   /**
-   * Array of loaded converter services keyed by their ids.
+   * Constructs a new ParamConverterManager.
    *
-   * @var array
+   * @param \Symfony\Contracts\Service\ServiceCollectionInterface $converters
+   *   The param converter services, keyed by service ID.
    */
-  protected $converters = [];
-
-  /**
-   * {@inheritdoc}
-   */
-  public function addConverter(ParamConverterInterface $param_converter, $id) {
-    $this->converters[$id] = $param_converter;
-    return $this;
-  }
+  public function __construct(
+    #[AutowireLocator('paramconverter')]
+    protected ServiceCollectionInterface $converters,
+  ) {}
 
   /**
    * {@inheritdoc}
    */
   public function getConverter($converter) {
-    if (isset($this->converters[$converter])) {
-      return $this->converters[$converter];
+    if ($this->converters->has($converter)) {
+      return $this->converters->get($converter);
     }
-    else {
-      throw new \InvalidArgumentException(sprintf('No converter has been registered for %s', $converter));
+
+    // Routes built while a param converter was lazy: true may still store the
+    // proxy original service ID (drupal.proxy_original_service.*) in the
+    // {router} table. After lazy was removed (e.g. in 11.4), that ID no longer
+    // exists in the locator. Fall back to the plain service ID so upgrades and
+    // mid-update route matches do not fail before the router is rebuilt.
+    // @see https://www.drupal.org/project/drupal/issues/3612050
+    // @see https://www.drupal.org/project/drupal/issues/3436295
+    $proxy_prefix = 'drupal.proxy_original_service.';
+    if (str_starts_with($converter, $proxy_prefix)) {
+      $plain_id = substr($converter, strlen($proxy_prefix));
+      if ($this->converters->has($plain_id)) {
+        return $this->converters->get($plain_id);
+      }
     }
+
+    throw new \InvalidArgumentException(sprintf('No converter has been registered for %s', $converter));
   }
 
   /**
@@ -57,8 +69,8 @@ class ParamConverterManager implements ParamConverterManagerInterface {
           continue;
         }
 
-        foreach (array_keys($this->converters) as $converter) {
-          if ($this->getConverter($converter)->applies($definition, $name, $route)) {
+        foreach ($this->converters->getIterator() as $converter => $service) {
+          if ($service->applies($definition, $name, $route)) {
             $definition['converter'] = $converter;
             break;
           }

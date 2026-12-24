@@ -1,0 +1,15 @@
+# This file contains patterns to be ignored while testing for use of
+# deprecated code.
+# See https://www.drupal.org/node/3285162 for more details.
+
+# Drupal 13 removes procedural requirements hooks without the
+# #[LegacyRequirementsHook] attribute. Gin Toolbar won't support Drupal 13.
+%^gin_toolbar_requirements(_alter)? without a #\[LegacyRequirementsHook\] attribute is deprecated in drupal:11\.3\.0 and removed in drupal:13\.0\.0\.%
+
+# Gin Toolbar needs the Gin theme, which is based on Claro. Drupal 12
+# removes Claro, and Gin Toolbar won't support Drupal 12.
+%^The theme 'claro' is deprecated\.%
+
+# Gin 5 still uses .theme include files, which Drupal 13 removes. Gin 5 and
+# Gin Toolbar only support Drupal 11.
+%^Using [a-z_]+\.theme is deprecated in drupal:11\.5\.0 and is removed from drupal:13\.0\.0\. Use classes instead\.%

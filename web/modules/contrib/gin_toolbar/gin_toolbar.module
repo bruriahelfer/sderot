@@ -7,6 +7,7 @@
 
 use Drupal\Component\Render\FormattableMarkup;
 use Drupal\Component\Utility\Html;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
@@ -14,6 +15,7 @@ use Drupal\gin\GinNavigation;
 use Drupal\gin\GinSettings;
 use Drupal\gin\GinUserPicture;
 use Drupal\gin_toolbar\Render\Element\GinToolbar;
+use Drupal\toolbar\Controller\ToolbarController;
 
 /**
  * Implements hook_preprocess_HOOK() for html.
@@ -41,7 +43,10 @@ function gin_toolbar_preprocess_html(&$variables) {
   }
 
   // Only add gin--classic-toolbar class if user has permission.
-  if (!\Drupal::currentUser()->hasPermission('access toolbar')) {
+  if (
+    !\Drupal::currentUser()->hasPermission('access toolbar') &&
+    !\Drupal::currentUser()->hasPermission('access navigation')
+  ) {
     return;
   }
 
@@ -75,7 +80,7 @@ function gin_toolbar_preprocess_html(&$variables) {
 
   // Check for new Drupal navigation.
   if ($toolbar === 'new') {
-    /** @var \Drupal\gin\GinNavigaton $navigation */
+    /** @var \Drupal\gin\GinNavigation $navigation */
     $navigation = \Drupal::classResolver(GinNavigation::class);
 
     // Get new navigation.
@@ -176,11 +181,6 @@ function gin_toolbar_page_attachments_alter(&$page) {
  * Attach libraries.
  */
 function gin_toolbar_library_info_alter(&$libraries, $extension) {
-  // Are we relevant?
-  if (!_gin_toolbar_gin_is_active()) {
-    return;
-  }
-
   if ($extension == 'core' && isset($libraries['drupal.dialog'])) {
     $libraries['drupal.dialog']['dependencies'][] = 'claro/claro.drupal.dialog';
     $libraries['drupal.dialog']['dependencies'][] = 'gin/dialog';
@@ -209,6 +209,13 @@ function gin_toolbar_library_info_alter(&$libraries, $extension) {
   if ($extension == 'workbench' && isset($libraries['workbench.toolbar'])) {
     $libraries['workbench.toolbar']['dependencies'][] = 'gin/workbench';
   }
+
+  // Set weight on gin/dialog CSS so it loads after theme CSS (weight 99).
+  if ($extension == 'gin' && isset($libraries['dialog']['css']['theme'])) {
+    foreach ($libraries['dialog']['css']['theme'] as $file => &$options) {
+      $options['weight'] = 101;
+    }
+  }
 }
 
 /**
@@ -220,11 +227,9 @@ function gin_toolbar_preprocess_toolbar(&$variables) {
     return;
   }
 
-  // Use single `:` to make ControllerResolver get the class from definition.
-  // @see Drupal\Core\Controller\ControllerResolver->createController().
   $variables['user_picture'] = [
     '#lazy_builder' => [
-      GinUserPicture::class . ':build',
+      GinUserPicture::class . '::build',
       [],
     ],
     '#create_placeholder' => TRUE,
@@ -238,16 +243,20 @@ function gin_toolbar_preprocess_toolbar(&$variables) {
   $variables['core_navigation'] = _gin_toolbar_module_is_active('navigation');
 
   if ($variables['toolbar_variant'] !== 'classic' || $variables['core_navigation']) {
-    // Move Admin Toolbar Search to start.
-    $toolbar_search = array_search('administration_search', array_keys($variables['tabs']));
-    if (is_numeric($toolbar_search)) {
-      foreach ($variables['tabs'] as $key => $item) {
-        if ($key === 'administration_search') {
-          array_unshift($variables['tabs'], $variables['tabs'][$key]);
-          unset($variables['tabs'][$key]);
-        }
-      }
-    }
+    // Move the Admin Toolbar Search items to the start, in the order below.
+    // Admin Toolbar's CSS only hides the redundant item while the first one
+    // precedes the second: up to Admin Toolbar 3.6.2 the mobile search tab
+    // precedes the search field, since 3.6.3 the search field precedes the
+    // search tab, and 3.6.4 renamed these two keys. The keys are kept, because
+    // the toolbar templates look up the tray of each tab by its key.
+    $search_keys = [
+      'administration_mobile_search',
+      'administration_search_field',
+      'administration_search',
+      'admin_toolbar_search_field',
+      'admin_toolbar_search',
+    ];
+    $variables['tabs'] = array_replace(array_intersect_key(array_flip($search_keys), $variables['tabs']), $variables['tabs']);
 
     // Move user tab to end.
     $toolbar_user = array_search('user', array_keys($variables['tabs']));
@@ -274,6 +283,9 @@ function gin_toolbar_preprocess_toolbar(&$variables) {
       if ($url->access()) {
         $variables['entity_title'] = $entity->label();
         $variables['entity_edit_url'] = $url;
+        CacheableMetadata::createFromRenderArray($variables)
+          ->addCacheableDependency($entity)
+          ->applyTo($variables);
       }
     }
   }
@@ -288,6 +300,11 @@ function gin_toolbar_preprocess_toolbar(&$variables) {
  * Implements hook_preprocess_menu().
  */
 function gin_toolbar_preprocess_menu(&$variables) {
+  // Are we relevant?
+  if (!_gin_toolbar_gin_is_active()) {
+    return;
+  }
+
   if (isset($variables['theme_hook_original']) && strpos($variables['theme_hook_original'], 'menu__toolbar__') === 0) {
     // Check if the admin_toolbar module is installed.
     foreach ($variables['items'] as $key => $item) {
@@ -334,6 +351,11 @@ function gin_toolbar_preprocess_menu__toolbar(&$variables) {
  * Implements hook_navigation().
  */
 function gin_toolbar_preprocess_navigation(&$variables) {
+  // Are we relevant?
+  if (!_gin_toolbar_gin_is_active()) {
+    return;
+  }
+
   // Get theme configs.
   /** @var \Drupal\gin\GinSettings $settings */
   $settings = \Drupal::classResolver(GinSettings::class);
@@ -345,7 +367,7 @@ function gin_toolbar_preprocess_navigation(&$variables) {
   $variables['secondary_toolbar_frontend'] = $settings->get('secondary_toolbar_frontend');
   $variables['gin_secondary_toolbar'] = [
     '#type' => 'toolbar',
-    '#access' => \Drupal::currentUser()->hasPermission('access toolbar'),
+    '#access' => \Drupal::currentUser()->hasPermission('access toolbar') || \Drupal::currentUser()->hasPermission('access navigation'),
     '#cache' => [
       'keys' => ['toolbar_secondary'],
       'contexts' => ['user.permissions'],
@@ -364,6 +386,11 @@ function gin_toolbar_preprocess_navigation(&$variables) {
  * Implements hook_top_bar().
  */
 function gin_toolbar_preprocess_top_bar(&$variables) {
+  // Are we relevant?
+  if (!_gin_toolbar_gin_is_active()) {
+    return;
+  }
+
   $variables['#attached']['library'][] = 'gin/top_bar';
 }
 
@@ -371,6 +398,11 @@ function gin_toolbar_preprocess_top_bar(&$variables) {
  * Implements hook_ckeditor_css_alter().
  */
 function gin_toolbar_ckeditor_css_alter(array &$css) {
+  // Are we relevant?
+  if (!_gin_toolbar_gin_is_active()) {
+    return;
+  }
+
   $css_files = ['variables', 'accent', 'ckeditor'];
 
   foreach ($css_files as $file) {
@@ -382,32 +414,37 @@ function gin_toolbar_ckeditor_css_alter(array &$css) {
 }
 
 /**
- * Set Gin_toolbar CSS on top of all other CSS files.
- */
-function gin_toolbar_css_alter(&$css, $assets) {
-  $path = \Drupal::service('extension.list.theme')->getPath('gin') . '/dist/css/components/dialog.css';
-
-  if (isset($css[$path])) {
-    // Use anything greater than 100 to have it load after the theme
-    // as CSS_AGGREGATE_THEME is set to 100.
-    // Let's be on the safe side and assign a high number to it.
-    $css[$path]['group'] = 101;
-  }
-}
-
-/**
  * Implements hook_toolbar_alter().
  */
 function gin_toolbar_toolbar_alter(&$items) {
+  // Are we relevant?
+  if (!_gin_toolbar_gin_is_active()) {
+    return;
+  }
+
   // Move the User tab to the end; devel uses 999 so up it.
   $items['user']['#weight'] = 1000;
 
-  $items['administration']['tray']['toolbar_administration']['#pre_render'] = [
-    [
-      GinToolbar::class,
-      'preRenderTray',
-    ],
+  // Replace the callbacks that build the administration menu, the one of core
+  // and the one of Admin Toolbar, with our own. Keep all other callbacks in
+  // their order.
+  $menu_builders = [
+    ToolbarController::class . '::preRenderAdministrationTray',
+    'Drupal\admin_toolbar\Render\Element\AdminToolbar::preRenderTray',
   ];
+  $tray = &$items['administration']['tray']['toolbar_administration'];
+  $pre_render = [];
+  foreach ($tray['#pre_render'] ?? [] as $callback) {
+    if (is_callable($callback, TRUE, $name) && in_array(ltrim($name, '\\'), $menu_builders, TRUE)) {
+      // A string key keeps the position of the first menu builder.
+      $pre_render['gin_toolbar'] = [GinToolbar::class, 'preRenderTray'];
+    }
+    else {
+      $pre_render[] = $callback;
+    }
+  }
+  $pre_render += ['gin_toolbar' => [GinToolbar::class, 'preRenderTray']];
+  $tray['#pre_render'] = array_values($pre_render);
 }
 
 /**
@@ -420,6 +457,11 @@ function gin_toolbar_toolbar_alter(&$items) {
  *   The manipulated menu link tree.
  */
 function gin_toolbar_tools_menu_navigation_links(array $tree) {
+  // Are we relevant?
+  if (!_gin_toolbar_gin_is_active()) {
+    return $tree;
+  }
+
   foreach ($tree as $element) {
     if ($element->subtree) {
       gin_toolbar_tools_menu_navigation_links($element->subtree);
@@ -439,6 +481,11 @@ function gin_toolbar_tools_menu_navigation_links(array $tree) {
  * Implements form_alter_HOOK() for some major form changes.
  */
 function gin_toolbar_form_alter(&$form, $form_state, $form_id) {
+  // Are we relevant?
+  if (!_gin_toolbar_gin_is_active()) {
+    return;
+  }
+
   // Node edit preview form.
   if (strpos($form_id, 'node_preview_form_select') !== FALSE) {
     $form['#attributes']['class'][] = 'gin-layout-container';
@@ -463,24 +510,21 @@ function gin_toolbar_help($route_name, RouteMatchInterface $route_match) {
  * Implements hook_theme().
  */
 function gin_toolbar_theme() {
-  // Check if Navigation module is active.
-  if (_gin_toolbar_module_is_active('navigation')) {
-    return [];
-  }
-
   $items = [];
 
-  $items['navigation'] = [
-    'template' => 'navigation/navigation--gin',
-    'preprocess functions' => ['gin_toolbar_preprocess_navigation'],
-    'variables' => [
-      'icon_path' => NULL,
-      'path' => \Drupal::service('extension.list.theme')->getPath('gin'),
-      'menu_middle' => [],
-      'menu_top' => [],
-      'menu_bottom' => [],
-    ],
-  ];
+  if (!_gin_toolbar_module_is_active('navigation')) {
+    $items['navigation'] = [
+      'template' => 'navigation/navigation--gin',
+      'preprocess functions' => ['gin_toolbar_preprocess_navigation'],
+      'variables' => [
+        'icon_path' => NULL,
+        'path' => \Drupal::service('extension.list.theme')->getPath('gin'),
+        'menu_middle' => [],
+        'menu_top' => [],
+        'menu_bottom' => [],
+      ],
+    ];
+  }
 
   $items['menu_region__top'] = [
     'template' => 'navigation/menu-region--top',
@@ -534,7 +578,12 @@ function gin_toolbar_theme_registry_alter(&$theme_registry) {
   $theme_registry['toolbar']['path'] = $templates_path;
   $theme_registry['toolbar__gin']['path'] = $templates_path;
   $theme_registry['menu__toolbar']['path'] = $templates_path;
-  $theme_registry['navigation']['path'] = $templates_path;
+  if (!_gin_toolbar_module_is_active('navigation')) {
+    $theme_registry['navigation']['path'] = $templates_path;
+    // Stable 9 ships navigation.html.twig since Drupal 11.3, which replaces
+    // the template name on themes based on it.
+    $theme_registry['navigation']['template'] = 'navigation/navigation--gin';
+  }
   $theme_registry['navigation__gin']['path'] = $templates_path;
   $theme_registry['top_bar']['path'] = $templates_path;
 }
@@ -552,66 +601,66 @@ function gin_toolbar_theme_suggestions_container_alter(&$suggestions, array $var
  * Helper function for check if Gin is active.
  */
 function _gin_toolbar_gin_is_active() {
+  static $gin_activated;
 
-  // Check if permissions are given.
-  if (!\Drupal::currentUser()->hasPermission('access toolbar')) {
-    return FALSE;
+  if (!isset($gin_activated)) {
+    // Check if permissions are given.
+    if (
+      !\Drupal::currentUser()->hasPermission('access toolbar') &&
+      !\Drupal::currentUser()->hasPermission('access navigation')
+    ) {
+      $gin_activated = FALSE;
+    }
+    else {
+      $logged_in = \Drupal::currentUser()->isAuthenticated();
+      $theme_handler = \Drupal::service('theme_handler')->listInfo();
+
+      // Check if set as frontend theme.
+      $frontend_theme_name = \Drupal::config('system.theme')->get('default');
+
+      // Check if base themes are set.
+      if (isset($theme_handler[$frontend_theme_name]->base_themes)) {
+        $frontend_base_themes = $theme_handler[$frontend_theme_name]->base_themes;
+      }
+
+      // Add theme name to base theme array.
+      $frontend_base_themes[$frontend_theme_name] = $frontend_theme_name;
+
+      // Check if set as admin theme.
+      $admin_theme_name = \Drupal::config('system.theme')->get('admin');
+
+      // Admin theme will have no value if is set to use the default theme.
+      if ($admin_theme_name && isset($theme_handler[$admin_theme_name]->base_themes)) {
+        $admin_base_themes = $theme_handler[$admin_theme_name]->base_themes;
+        $admin_base_themes[$admin_theme_name] = $admin_theme_name;
+      }
+      else {
+        $admin_base_themes = $frontend_base_themes;
+      }
+
+      // Check if Gin is activated in the frontend.
+      if ($logged_in) {
+        $gin_activated = array_key_exists('gin', $admin_base_themes);
+      }
+      else {
+        $gin_activated = array_key_exists('gin', $frontend_base_themes);
+      }
+    }
   }
-
-  $logged_in = \Drupal::currentUser()->isAuthenticated();
-  $theme_handler = \Drupal::service('theme_handler')->listInfo();
-
-  // Check if set as frontend theme.
-  $frontend_theme_name = \Drupal::config('system.theme')->get('default');
-
-  // Check if base themes are set.
-  if (isset($theme_handler[$frontend_theme_name]->base_themes)) {
-    $frontend_base_themes = $theme_handler[$frontend_theme_name]->base_themes;
-  }
-
-  // Add theme name to base theme array.
-  $frontend_base_themes[$frontend_theme_name] = $frontend_theme_name;
-
-  // Check if set as admin theme.
-  $admin_theme_name = \Drupal::config('system.theme')->get('admin');
-
-  // Admin theme will have no value if is set to use the default theme.
-  if ($admin_theme_name && isset($theme_handler[$admin_theme_name]->base_themes)) {
-    $admin_base_themes = $theme_handler[$admin_theme_name]->base_themes;
-    $admin_base_themes[$admin_theme_name] = $admin_theme_name;
-  }
-  else {
-    $admin_base_themes = $frontend_base_themes;
-  }
-
-  // Check if Gin is activated in the frontend.
-  if ($logged_in) {
-    $gin_activated = array_key_exists('gin', $admin_base_themes);
-  }
-  else {
-    $gin_activated = array_key_exists('gin', $frontend_base_themes);
-  }
-
-  // Is Gin in the active chain?
-  $theme_activated = $gin_activated;
-
-  return $theme_activated;
+  return $gin_activated;
 }
 
 /**
  * Helper function for check if a module is active.
  */
 function _gin_toolbar_module_is_active($module) {
-  $module_handler = \Drupal::service('module_handler');
-
-  // Check if Navigation module is active.
-  $check_module = $module_handler->moduleExists($module);
-
-  if ($check_module) {
-    return TRUE;
+  static $modules = [];
+  if (!isset($modules[$module])) {
+    $module_handler = \Drupal::service('module_handler');
+    // Check if Navigation module is active.
+    $modules[$module] = $module_handler->moduleExists($module);
   }
-
-  return FALSE;
+  return $modules[$module];
 }
 
 /**

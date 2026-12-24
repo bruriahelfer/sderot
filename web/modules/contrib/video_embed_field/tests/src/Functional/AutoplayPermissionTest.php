@@ -31,7 +31,7 @@ class AutoplayPermissionTest extends BrowserTestBase {
    */
   public function testAutoplay() {
     $this->setupEntityDisplays();
-    $node = $this->createVideoNode('https://vimeo.com/80896303');
+    $node = $this->createVideoNode('https://vimeo.com/399842404');
     $this->setDisplayComponentSettings('video_embed_field_video', [
       'autoplay' => TRUE,
     ]);

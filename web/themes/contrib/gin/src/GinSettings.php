@@ -2,13 +2,18 @@
 
 namespace Drupal\gin;
 
+use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Extension\ThemeSettingsProvider;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\user\UserDataInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+
+include_once __DIR__ . '/../gin.theme';
+_gin_include_theme_includes();
 
 /**
  * Service to handle overridden user settings.
@@ -16,6 +21,26 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class GinSettings implements ContainerInjectionInterface {
 
   use StringTranslationTrait;
+
+  /**
+   * The values allowed for the overlay color setting.
+   */
+  public const OVERLAY_COLORS = ['light', 'dark'];
+
+  /**
+   * The values allowed for the message style setting.
+   */
+  public const MESSAGE_STYLES = ['gin', 'drupal', 'bootstrap'];
+
+  /**
+   * Per-request cache of userOverrideEnabled(), keyed by user ID.
+   *
+   * Static because the class is instantiated through the class resolver, not
+   * as a shared service.
+   *
+   * @var bool[]
+   */
+  protected static array $userOverrides = [];
 
   /**
    * Settings constructor.
@@ -26,11 +51,14 @@ class GinSettings implements ContainerInjectionInterface {
    *   The config factory.
    * @param \Drupal\user\UserDataInterface|null $userData
    *   The user data service.
+   * @param \Drupal\Core\Extension\ThemeSettingsProvider|null $themeSettingsProvider
+   *   The theme settings provider, NULL before Drupal 11.3.
    */
   public function __construct(
     protected AccountInterface $currentUser,
     protected ConfigFactoryInterface $configFactory,
     protected ?UserDataInterface $userData,
+    protected ?ThemeSettingsProvider $themeSettingsProvider = NULL,
   ) {
   }
 
@@ -41,7 +69,8 @@ class GinSettings implements ContainerInjectionInterface {
     return new static(
       $container->get('current_user'),
       $container->get('config.factory'),
-      $container->get('user.data', ContainerInterface::NULL_ON_INVALID_REFERENCE)
+      $container->get('user.data', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+      $container->has(ThemeSettingsProvider::class) ? $container->get(ThemeSettingsProvider::class) : NULL,
     );
   }
 
@@ -73,7 +102,7 @@ class GinSettings implements ContainerInjectionInterface {
     }
     if (is_null($value)) {
       $admin_theme = $this->getAdminTheme();
-      $value = theme_get_setting($name, $admin_theme);
+      $value = $this->getThemeSetting($name, $admin_theme);
     }
     return $value;
   }
@@ -89,7 +118,7 @@ class GinSettings implements ContainerInjectionInterface {
    */
   public function getDefault($name) {
     $admin_theme = $this->getAdminTheme();
-    return theme_get_setting($name, $admin_theme);
+    return $this->getThemeSetting($name, $admin_theme);
   }
 
   /**
@@ -108,6 +137,7 @@ class GinSettings implements ContainerInjectionInterface {
     $this->userData->delete('gin', $account->id());
     $this->userData->set('gin', $account->id(), 'enable_user_settings', TRUE);
     $this->userData->set('gin', $account->id(), 'settings', $settings);
+    unset(static::$userOverrides[$account->id()]);
   }
 
   /**
@@ -121,6 +151,7 @@ class GinSettings implements ContainerInjectionInterface {
       $account = $this->currentUser;
     }
     $this->userData->delete('gin', $account->id());
+    unset(static::$userOverrides[$account->id()]);
   }
 
   /**
@@ -131,7 +162,7 @@ class GinSettings implements ContainerInjectionInterface {
    */
   public function allowUserOverrides() {
     $admin_theme = $this->getAdminTheme();
-    return theme_get_setting('show_user_theme_settings', $admin_theme);
+    return $this->getThemeSetting('show_user_theme_settings', $admin_theme);
   }
 
   /**
@@ -144,18 +175,12 @@ class GinSettings implements ContainerInjectionInterface {
    *   TRUE or FALSE.
    */
   public function userOverrideEnabled(?AccountInterface $account = NULL) {
-    $overrides = &drupal_static(__CLASS__ . '_' . __METHOD__, []);
-
     if (!$account || !$this->userData) {
       $account = $this->currentUser;
     }
 
-    if (!isset($overrides[$account->id()])) {
-      $overrides[$account->id()] = $this->allowUserOverrides()
-        && (bool) $this->userData->get('gin', $account->id(), 'enable_user_settings');
-    }
-
-    return $overrides[$account->id()];
+    return static::$userOverrides[$account->id()] ??= $this->allowUserOverrides()
+      && (bool) $this->userData->get('gin', $account->id(), 'enable_user_settings');
   }
 
   /**
@@ -174,7 +199,7 @@ class GinSettings implements ContainerInjectionInterface {
       $account = $this->currentUser;
     }
     $admin_theme = $this->getAdminTheme();
-    return theme_get_setting($name, $admin_theme) !== $this->get($name, $account);
+    return $this->getThemeSetting($name, $admin_theme) !== $this->get($name, $account);
   }
 
   /**
@@ -192,6 +217,26 @@ class GinSettings implements ContainerInjectionInterface {
   }
 
   /**
+   * Get a theme setting, compatible with Drupal < 11.3.
+   *
+   * @param string $name
+   *   The name of the setting.
+   * @param string|null $theme
+   *   The machine name of the theme.
+   *
+   * @return mixed
+   *   The value of the requested setting.
+   */
+  private function getThemeSetting(string $name, ?string $theme): mixed {
+    return DeprecationHelper::backwardsCompatibleCall(
+      \Drupal::VERSION,
+      '11.3.0',
+      fn() => $this->themeSettingsProvider->getSetting($name, $theme),
+      fn() => theme_get_setting($name, $theme),
+    );
+  }
+
+  /**
    * Build the settings form for the theme.
    *
    * @param \Drupal\Core\Session\AccountInterface|null $account
@@ -201,9 +246,9 @@ class GinSettings implements ContainerInjectionInterface {
    *   The theme setting form elements.
    */
   public function getSettingsForm(?AccountInterface $account = NULL): array {
-    $experimental_label = ' <span class="gin-experimental-flag">Experimental</span>';
-    $beta_label = ' <span class="gin-beta-flag">Beta</span>';
-    $new_label = ' <span class="gin-new-flag">New</span>';
+    $experimental_label = ' <span class="gin-experimental-flag">' . $this->t('Experimental') . '</span>';
+    $beta_label = ' <span class="gin-beta-flag">' . $this->t('Beta') . '</span>';
+    $new_label = ' <span class="gin-new-flag">' . $this->t('New') . '</span>';
 
     $form['enable_darkmode'] = [
       '#type' => 'radios',
@@ -363,21 +408,25 @@ class GinSettings implements ContainerInjectionInterface {
     ];
 
     // Sticky action toggle.
-    $form['sticky_action_buttons'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('Enable sticky action buttons') . $beta_label . $new_label,
-      '#description' => $this->t('Displays all actions of the form in the sticky header.'),
-      '#default_value' => $account ? $this->get('sticky_action_buttons', $account) : $this->getDefault('sticky_action_buttons'),
-    ];
+    if (!_gin_module_is_active('navigation')) {
+      $form['sticky_action_buttons'] = [
+        '#type' => 'checkbox',
+        '#title' => $this->t('Enable sticky action buttons') . $beta_label . $new_label,
+        '#description' => $this->t('Displays all actions of the form in the sticky header.'),
+        '#default_value' => $account ? $this->get('sticky_action_buttons', $account) : $this->getDefault('sticky_action_buttons'),
+      ];
+    }
 
     // Show secondary toolbar in Frontend.
-    if (!$account) {
-      $form['secondary_toolbar_frontend'] = [
-        '#type' => 'checkbox',
-        '#title' => $this->t('Show Secondary Toolbar in Frontend'),
-        '#description' => $this->t('Show the secondary toolbar in the Frontend (when logged in to Drupal).'),
-        '#default_value' => $this->getDefault('secondary_toolbar_frontend'),
-      ];
+    if (!_gin_module_is_active('navigation')) {
+      if (!$account) {
+        $form['secondary_toolbar_frontend'] = [
+          '#type' => 'checkbox',
+          '#title' => $this->t('Show Secondary Toolbar in Frontend'),
+          '#description' => $this->t('Show the secondary toolbar in the Frontend (when logged in to Drupal).'),
+          '#default_value' => $this->getDefault('secondary_toolbar_frontend'),
+        ];
+      }
     }
 
     // Layout density setting.
@@ -390,6 +439,31 @@ class GinSettings implements ContainerInjectionInterface {
         'default' => $this->t('Default'),
         'medium' => $this->t('Compact'),
         'small' => $this->t('Narrow'),
+      ],
+    ];
+
+    // Overlay color setting.
+    $form['overlay_color'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Overlay color'),
+      '#description' => $this->t('Changes the color of the layer behind dialogs and the mobile sidebar.'),
+      '#default_value' => ($account ? $this->get('overlay_color', $account) : $this->getDefault('overlay_color')) ?? 'light',
+      '#options' => [
+        'light' => $this->t('Light (Default)'),
+        'dark' => $this->t('Dark'),
+      ],
+    ];
+
+    // Message style setting.
+    $form['message_style'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Message style'),
+      '#description' => $this->t('Changes the look of status, warning and error messages.'),
+      '#default_value' => ($account ? $this->get('message_style', $account) : $this->getDefault('message_style')) ?? 'gin',
+      '#options' => [
+        'gin' => $this->t('Gin (Default)'),
+        'drupal' => $this->t('Drupal (Claro)'),
+        'bootstrap' => $this->t('Bootstrap'),
       ],
     ];
 

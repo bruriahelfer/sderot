@@ -64,8 +64,9 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    width: 100%;
+    width: auto;
     height: 100%;
+    flex-grow: 1;
 
     @include mq(small) {
       .settings-tray-editable {
@@ -164,7 +165,7 @@
 }
 
 .toolbar-tray-open:not(.toolbar-vertical) .layout-container,
-body:not(.toolbar-tray-open) .layout-container {
+.layout-container:is(body:not(.toolbar-tray-open) *) {
   margin-inline: var(--gin-spacing-m);
 
   @include mq(small) {
@@ -218,4 +219,3 @@ body:not(.toolbar-tray-open) .layout-container {
     }
   }
 }
-

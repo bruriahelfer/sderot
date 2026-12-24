@@ -21,7 +21,7 @@
   }
 }
 
-.gin--edit-form [data-drupal-link-system-path*="/delete"] {
+.gin--edit-form .tabs [data-drupal-link-system-path*="/delete"] {
   display: none;
 }
 
@@ -296,5 +296,9 @@
   letter-spacing: -0.025em;
   width: 100%;
   padding-block: var(--gin-spacing-s);
+}
+
+.gin--edit-form:not(:has(.layout-region-node-secondary)) {
+  --gin-sidebar-offset: 0px;
 }
 

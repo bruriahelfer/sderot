@@ -5,6 +5,9 @@ namespace Drupal\gin;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+include_once __DIR__ . '/../gin.theme';
+_gin_include_theme_includes();
+
 /**
  * Service to handle toggling form descriptions.
  */
@@ -57,6 +60,11 @@ class GinDescriptionToggle implements ContainerInjectionInterface {
    *   The variables array (modify in place).
    */
   public function preprocess(array &$variables) {
+    // Descriptions set to invisible must stay visually hidden.
+    if (($variables['description_display'] ?? NULL) === 'invisible') {
+      return;
+    }
+
     if ($this->isEnabled() || (isset($variables['element']['#description_toggle']) && $variables['element']['#description_toggle'])) {
       if (!empty($variables['description'])) {
         $variables['description_display_toggle'] = $variables['description_display'] ?? 'after';

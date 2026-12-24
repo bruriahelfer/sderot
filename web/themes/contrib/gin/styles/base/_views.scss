@@ -192,10 +192,6 @@
     margin-block: 0;
   }
 
-  .dropbutton-wrapper {
-    inset-block-start: 20px;
-    inset-inline-end: var(--gin-spacing-l);
-  }
 }
 
 #edit-displays {
@@ -315,7 +311,7 @@
     padding: 0;
   }
 
-  & &__title {
+  .views-ui-display-tab-bucket__title {
     font-size: var(--gin-font-size-xl);
     font-weight: var(--gin-font-weight-semibold);
     color: var(--gin-color-title);
@@ -348,11 +344,6 @@
 
   .views-display-setting:nth-of-type(even) {
     background-color: transparent;
-  }
-
-  .dropbutton-wrapper {
-    inset-block-start: 14px;
-    inset-inline-end: var(--gin-spacing-m);
   }
 
   &.pager {

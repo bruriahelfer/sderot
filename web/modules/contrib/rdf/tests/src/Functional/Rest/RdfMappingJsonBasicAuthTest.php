@@ -2,11 +2,17 @@
 
 namespace Drupal\Tests\rdf\Functional\Rest;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Tests\rest\Functional\BasicAuthResourceTestTrait;
 
 /**
+ * Tests JSON Basic authentication for RDF mappings.
+ *
  * @group rest
  */
+#[Group('rest')]
+#[RunTestsInSeparateProcesses]
 class RdfMappingJsonBasicAuthTest extends RdfMappingResourceTestBase {
 
   use BasicAuthResourceTestTrait;

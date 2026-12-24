@@ -2,39 +2,49 @@
 
 namespace Drupal\Tests\rdf\Kernel\Field;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\entity_test\Entity\EntityTest;
+use Drupal\rdf\RdfMappingHelper;
 
 /**
  * Tests RDFa output by text field formatters.
- *
- * @group rdf
  */
+#[Group('rdf')]
+#[RunTestsInSeparateProcesses]
 class TextFieldRdfaTest extends FieldRdfaTestBase {
 
   /**
    * {@inheritdoc}
    */
-  protected $fieldType = 'text';
+  protected string $fieldType = 'text';
 
   /**
    * The 'value' property value for testing.
    *
    * @var string
    */
-  protected $testValue = 'test_text_value';
+  protected string $testValue = 'test_text_value';
 
   /**
    * The 'summary' property value for testing.
    *
    * @var string
    */
-  protected $testSummary = 'test_summary_value';
+  protected string $testSummary = 'test_summary_value';
 
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['text', 'filter'];
+  protected static $modules = [
+    'filter',
+    'text',
+    'text_with_summary',
+  ];
 
+  /**
+   * {@inheritdoc}
+   */
   protected function setUp(): void {
     parent::setUp();
 
@@ -43,7 +53,7 @@ class TextFieldRdfaTest extends FieldRdfaTestBase {
     $this->createTestField();
 
     // Add the mapping.
-    $mapping = rdf_get_mapping('entity_test', 'entity_test');
+    $mapping = \Drupal::service(RdfMappingHelper::class)->getMapping('entity_test', 'entity_test');
     $mapping->setFieldMapping($this->fieldName, [
       'properties' => ['schema:text'],
     ])->save();
@@ -59,7 +69,7 @@ class TextFieldRdfaTest extends FieldRdfaTestBase {
    *
    * @todo Check for the summary mapping.
    */
-  public function testAllFormatters() {
+  public function testAllFormatters(): void {
     $formatted_value = strip_tags($this->entity->{$this->fieldName}->processed);
 
     // Tests the default formatter.

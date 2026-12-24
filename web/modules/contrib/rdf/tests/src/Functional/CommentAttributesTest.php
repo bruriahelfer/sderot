@@ -2,28 +2,34 @@
 
 namespace Drupal\Tests\rdf\Functional;
 
-use Drupal\Core\Url;
+use Drupal\user\Entity\Role;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\comment\AnonymousContact;
+use Drupal\comment\CommentPreviewMode;
 use Drupal\comment\CommentInterface;
 use Drupal\comment\CommentManagerInterface;
+use Drupal\comment\Entity\Comment;
+use Drupal\Core\Url;
 use Drupal\Tests\comment\Functional\CommentTestBase;
 use Drupal\Tests\rdf\Traits\RdfParsingTrait;
+use Drupal\rdf\RdfMappingHelper;
 use Drupal\user\Entity\User;
 use Drupal\user\RoleInterface;
-use Drupal\comment\Entity\Comment;
+use Drupal\user\UserInterface;
 
 /**
  * Tests the RDFa markup of comments.
- *
- * @group rdf
  */
+#[Group('rdf')]
+#[RunTestsInSeparateProcesses]
 class CommentAttributesTest extends CommentTestBase {
 
   use RdfParsingTrait;
 
   /**
-   * Modules to enable.
-   *
-   * @var array
+   * {@inheritdoc}
    */
   protected static $modules = [
     'views',
@@ -52,18 +58,26 @@ class CommentAttributesTest extends CommentTestBase {
    */
   protected $nodeUri;
 
+  /**
+   * {@inheritdoc}
+   */
   protected function setUp(): void {
     parent::setUp();
 
     // Enables anonymous user comments.
-    user_role_change_permissions(RoleInterface::ANONYMOUS_ID, [
+    DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.5.0', fn() => Role::loadOverrideFree(RoleInterface::ANONYMOUS_ID)?->changePermissions([
       'access comments' => TRUE,
       'post comments' => TRUE,
       'skip comment approval' => TRUE,
-    ]);
+    ])?->save(), fn() => user_role_change_permissions(RoleInterface::ANONYMOUS_ID, [
+      'access comments' => TRUE,
+      'post comments' => TRUE,
+      'skip comment approval' => TRUE,
+    ]));
     // Allows anonymous to leave their contact information.
-    $this->setCommentAnonymous(CommentInterface::ANONYMOUS_MAY_CONTACT);
-    $this->setCommentPreview(DRUPAL_OPTIONAL);
+    // @phpstan-ignore-next-line class.notFound
+    $this->setCommentAnonymous(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => AnonymousContact::Allowed, fn() => CommentInterface::ANONYMOUS_MAY_CONTACT));
+    DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.3.0', fn() => $this->setCommentPreview(CommentPreviewMode::Optional), fn() => $this->setCommentPreview(DRUPAL_OPTIONAL));
     $this->setCommentForm(TRUE);
     $this->setCommentSubject(TRUE);
     $this->setCommentSettings('comment_default_mode', CommentManagerInterface::COMMENT_MODE_THREADED, 'Comment paging changed.');
@@ -73,7 +87,7 @@ class CommentAttributesTest extends CommentTestBase {
     $this->nodeUri = $this->node->toUrl('canonical', ['absolute' => TRUE])->toString();
 
     // Set relation between node and comment.
-    $article_mapping = rdf_get_mapping('node', 'article');
+    $article_mapping = \Drupal::service(RdfMappingHelper::class)->getMapping('node', 'article');
     $comment_count_mapping = [
       'properties' => ['sioc:num_replies'],
       'datatype' => 'xsd:integer',
@@ -82,7 +96,7 @@ class CommentAttributesTest extends CommentTestBase {
     $article_mapping->setFieldMapping('comment_count', $comment_count_mapping)->save();
 
     // Save user mapping.
-    $user_mapping = rdf_get_mapping('user', 'user');
+    $user_mapping = \Drupal::service(RdfMappingHelper::class)->getMapping('user', 'user');
     $username_mapping = [
       'properties' => ['foaf:name'],
     ];
@@ -90,7 +104,7 @@ class CommentAttributesTest extends CommentTestBase {
     $user_mapping->setFieldMapping('homepage', ['properties' => ['foaf:page'], 'mapping_type' => 'rel'])->save();
 
     // Save comment mapping.
-    $mapping = rdf_get_mapping('comment', 'comment');
+    $mapping = \Drupal::service(RdfMappingHelper::class)->getMapping('comment', 'comment');
     $mapping->setBundleMapping(['types' => ['sioc:Post', 'sioct:Comment']])->save();
     $field_mappings = [
       'subject' => [
@@ -130,14 +144,12 @@ class CommentAttributesTest extends CommentTestBase {
   /**
    * Tests the presence of the RDFa markup for the number of comments.
    */
-  public function testNumberOfCommentsRdfaMarkup() {
+  public function testNumberOfCommentsRdfaMarkup(): void {
     // Posts 2 comments on behalf of registered user.
     $this->saveComment($this->node->id(), $this->webUser->id());
     $this->saveComment($this->node->id(), $this->webUser->id());
 
-    // Tests number of comments in teaser view.
     $this->drupalLogin($this->webUser);
-    $this->drupalGet('node');
 
     // Number of comments.
     $expected_value = [
@@ -145,7 +157,6 @@ class CommentAttributesTest extends CommentTestBase {
       'value' => 2,
       'datatype' => 'http://www.w3.org/2001/XMLSchema#integer',
     ];
-    $this->assertTrue($this->hasRdfProperty($this->getSession()->getPage()->getContent(), $this->baseUri, $this->nodeUri, 'http://rdfs.org/sioc/ns#num_replies', $expected_value), 'Number of comments found in RDF output of teaser view (sioc:num_replies).');
 
     $this->drupalGet($this->node->toUrl());
     $this->assertTrue($this->hasRdfProperty($this->getSession()->getPage()->getContent(), $this->baseUri, $this->nodeUri, 'http://rdfs.org/sioc/ns#num_replies', $expected_value), 'Number of comments found in RDF output of full node view mode (sioc:num_replies).');
@@ -154,15 +165,15 @@ class CommentAttributesTest extends CommentTestBase {
   /**
    * Tests comment author link markup has not been broken by RDF.
    */
-  public function testCommentRdfAuthorMarkup() {
+  public function testCommentRdfAuthorMarkup(): void {
     // Set to test the altered display name.
-    \Drupal::state()->set('user_hooks_test_user_format_name_alter', TRUE);
+    \Drupal::keyValue('user_hooks_test')->set('user_format_name_alter', TRUE);
 
     // Post a comment as a registered user.
     $this->saveComment($this->node->id(), $this->webUser->id());
 
     // Give the user access to view user profiles so the profile link shows up.
-    user_role_grant_permissions(RoleInterface::AUTHENTICATED_ID, ['access user profiles']);
+    DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.5.0', fn() => Role::loadOverrideFree(RoleInterface::AUTHENTICATED_ID)?->grantPermissions(['access user profiles'])?->save(), fn() => user_role_grant_permissions(RoleInterface::AUTHENTICATED_ID, ['access user profiles']));
     $this->drupalLogin($this->webUser);
 
     // Ensure that the author link still works properly after the author output
@@ -178,20 +189,20 @@ class CommentAttributesTest extends CommentTestBase {
    * Tests presence of RDFa markup for the title, date and author and homepage
    * on comments from registered and anonymous users.
    */
-  public function testCommentRdfaMarkup() {
+  public function testCommentRdfaMarkup(): void {
     // Set to test the altered display name.
-    \Drupal::state()->set('user_hooks_test_user_format_name_alter', TRUE);
+    \Drupal::keyValue('user_hooks_test')->set('user_format_name_alter', TRUE);
 
     // Posts comment #1 on behalf of registered user.
     $comment1 = $this->saveComment($this->node->id(), $this->webUser->id());
 
     // Tests comment #1 with access to the user profile.
     $this->drupalLogin($this->webUser);
-    $this->_testBasicCommentRdfaMarkup($comment1);
+    $this->testBasicCommentRdfaMarkup($comment1);
 
     // Tests comment #1 with no access to the user profile (as anonymous user).
     $this->drupalLogout();
-    $this->_testBasicCommentRdfaMarkup($comment1);
+    $this->testBasicCommentRdfaMarkup($comment1);
 
     // Posts comment #2 as anonymous user.
     $anonymous_user = [];
@@ -202,17 +213,17 @@ class CommentAttributesTest extends CommentTestBase {
 
     $anonymous = User::load(0);
     // Tests comment #2 as anonymous user.
-    $this->_testBasicCommentRdfaMarkup($comment2, $anonymous);
+    $this->testBasicCommentRdfaMarkup($comment2, $anonymous);
 
     // Tests comment #2 as logged in user.
     $this->drupalLogin($this->webUser);
-    $this->_testBasicCommentRdfaMarkup($comment2, $anonymous);
+    $this->testBasicCommentRdfaMarkup($comment2, $anonymous);
   }
 
   /**
    * Tests RDF comment replies.
    */
-  public function testCommentReplyOfRdfaMarkup() {
+  public function testCommentReplyOfRdfaMarkup(): void {
     // Posts comment #1 on behalf of registered user.
     $this->drupalLogin($this->webUser);
     $comment_1 = $this->saveComment($this->node->id(), $this->webUser->id());
@@ -251,11 +262,11 @@ class CommentAttributesTest extends CommentTestBase {
    *
    * @param \Drupal\comment\CommentInterface $comment
    *   Comment object.
-   * @param array|null $account
+   * @param \Drupal\user\UserInterface|null $account
    *   (optional) An array containing information about an anonymous user.
    *   Defaults to NULL.
    */
-  public function _testBasicCommentRdfaMarkup(CommentInterface $comment, $account = NULL) {
+  protected function testBasicCommentRdfaMarkup(CommentInterface $comment, ?UserInterface $account = NULL): void {
     $this->drupalGet($this->node->toUrl());
     $comment_uri = $comment->toUrl('canonical', ['absolute' => TRUE])->toString();
 
@@ -338,20 +349,20 @@ class CommentAttributesTest extends CommentTestBase {
   /**
    * Creates a comment entity.
    *
-   * @param $nid
+   * @param int $nid
    *   Node id which will hold the comment.
-   * @param $uid
+   * @param int $uid
    *   User id of the author of the comment. Can be NULL if $contact provided.
-   * @param $contact
+   * @param array|null $contact
    *   Set to NULL for no contact info, TRUE to ignore success checking, and
    *   array of values to set contact info.
-   * @param $pid
+   * @param int $pid
    *   Comment id of the parent comment in a thread.
    *
    * @return \Drupal\comment\Entity\Comment
    *   The saved comment.
    */
-  public function saveComment($nid, $uid, $contact = NULL, $pid = 0) {
+  public function saveComment(int $nid, int $uid, ?array $contact = NULL, int $pid = 0): Comment {
     $values = [
       'entity_id' => $nid,
       'entity_type' => 'node',

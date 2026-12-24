@@ -2,68 +2,59 @@
   Drupal.behaviors.ginDropbutton = {
     attach: function (context) {
       once('ginDropbutton', '.dropbutton-multiple:has(.dropbutton--gin)', context).forEach(el => {
-        el.querySelector('.dropbutton__toggle').addEventListener('click', () => {
-          this.updatePosition(el);
+        const toggle = el.querySelector('.dropbutton__toggle');
+        if (!toggle) return;
 
-          window.addEventListener('scroll', () => Drupal.debounce(this.updatePositionIfOpen(el), 100));
-        window.addEventListener('resize', () => Drupal.debounce(this.updatePositionIfOpen(el), 100));
+        toggle.addEventListener('click', () => {
+          this.positionDropdown(el);
         });
       });
     },
 
-    updatePosition: function (el) {
-      const preferredDir = document.documentElement.dir ?? 'ltr';
+    positionDropdown: function (el) {
       const secondaryAction = el.querySelector('.secondary-action');
       const dropMenu = el.querySelector('.dropbutton__items');
-      const toggleHeight = el.offsetHeight;
-      const dropMenuWidth = dropMenu.offsetWidth;
-      const dropMenuHeight = dropMenu.offsetHeight;
+      if (!secondaryAction || !dropMenu) return;
+
+      // Read the admin top bar height from the CSS custom property (0 if
+      // absent).
+      const topBarHeight = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--gin-toolbar-y-offset')
+      ) || 0;
+      // Read the secondary toolbar height from the CSS custom property (0 if
+      // absent).
+      const toolbarHeight = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--gin-toolbar-height')
+      ) || 0;
+      // Total the primary and secondary toolbar heights.
+      const toolbarTotalHeight = topBarHeight + toolbarHeight;
+
+      // Breathing room from viewport edges.
       const boundingRect = secondaryAction.getBoundingClientRect();
       const spaceBelow = window.innerHeight - boundingRect.bottom;
-      const spaceLeft = boundingRect.left;
-      const spaceRight = window.innerWidth - boundingRect.right;
+      const gap = 32;
+      const halfVh = Math.floor(window.innerHeight / 2);
+      const upperBound = el.closest('form') || document.querySelector('#block-gin-content') || document.body;
+      const upperTop = Math.max(upperBound.getBoundingClientRect().top, 0);
+      const effectiveSpaceAbove = Math.max(boundingRect.top - upperTop, 0);
 
-      dropMenu.style.position = 'fixed';
+      dropMenu.style.overflowY = 'auto';
 
-      // Calculate the menu position based on available space and the preferred
-      // reading direction.
-      const leftAlignStyles = {
-        left: `${boundingRect.left}px`,
-        right: 'auto'
-      };
-      const rightAlignStyles = {
-        left: 'auto',
-        right: `${window.innerWidth - boundingRect.right}px`
-      };
+      const maxHeightBelow = Math.max(spaceBelow - gap, 120);
+      const maxHeightAbove = Math.max(Math.min(effectiveSpaceAbove, halfVh), 0) - toolbarTotalHeight;
+      const openUp = spaceBelow < effectiveSpaceAbove;
+      dropMenu.style.maxHeight = `${openUp ? maxHeightAbove : maxHeightBelow}px`;
 
-      if ('ltr' === preferredDir) {
-        if (spaceRight >= dropMenuWidth) {
-          Object.assign(dropMenu.style, leftAlignStyles);
-        } else {
-          Object.assign(dropMenu.style, rightAlignStyles);
-        }
-      } else {
-        if (spaceLeft >= dropMenuWidth) {
-          Object.assign(dropMenu.style, rightAlignStyles);
-        } else {
-          Object.assign(dropMenu.style, leftAlignStyles);
-        }
+      // With CSS anchor positioning the menu is placed by CSS; only tell it
+      // which side to open on (#3593543).
+      if (CSS.supports('anchor-name', '--a')) {
+        dropMenu.classList.toggle('is-upward', openUp);
+        return;
       }
 
-      if (spaceBelow >= dropMenuHeight) {
-        dropMenu.style.top = `${boundingRect.bottom}px`;
-      } else {
-        dropMenu.style.top = `${boundingRect.top - toggleHeight - dropMenuHeight}px`
-      }
-
+      dropMenu.style.position = 'absolute';
+      dropMenu.style.top = openUp ? 'auto' : '100%';
+      dropMenu.style.bottom = openUp ? '100%' : 'auto';
     },
-
-    updatePositionIfOpen: function (el) {
-      if(el.classList.contains('open')) {
-        this.updatePosition(el);
-      }
-    },
-
   };
-
 })(Drupal, once);

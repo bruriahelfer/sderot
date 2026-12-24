@@ -1,8 +1,7 @@
 name: Cinema sderot
 type: theme
 description: Cinema sderot
-core: 8.x
-core_version_requirement: ^8 || ^9 || ^10
+core_version_requirement: ^10 || ^11
 # Defines the base theme
 base theme: classy
 # Defines libraries group in which we can add css/js.

@@ -4,4 +4,4 @@
  * Include menu-region--middle.html.twig template from Gin.
  */
 #}
-{% include '@gin/navigation/menu-region--middle.html.twig' ignore missing %}
+{{ include(['@' ~ active_theme() ~ '/navigation/menu-region--middle.html.twig', '@gin/navigation/menu-region--middle.html.twig'], ignore_missing: true) }}

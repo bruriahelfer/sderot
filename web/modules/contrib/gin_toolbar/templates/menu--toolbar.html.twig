@@ -4,4 +4,4 @@
  * Include menu--toolbar.html.twig template from Gin.
  */
 #}
-{% include '@gin/navigation/menu--toolbar--gin.html.twig' ignore missing %}
+{{ include(['@' ~ active_theme() ~ '/navigation/menu--toolbar--gin.html.twig', '@gin/navigation/menu--toolbar--gin.html.twig'], ignore_missing: true) }}

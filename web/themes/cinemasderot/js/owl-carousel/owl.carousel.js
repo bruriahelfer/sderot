@@ -1079,7 +1079,7 @@
 	Owl.prototype.normalize = function(position, relative) {
 		var n = (relative ? this._items.length : this._items.length + this._clones.length);
 
-		if (!$.isNumeric(position) || n < 1) {
+		if (!(function(n){return !isNaN(parseFloat(n))&&isFinite(n)})(position) || n < 1) {
 			return undefined;
 		}
 
@@ -1375,7 +1375,7 @@
 			this._mergers.push(item.find('[data-merge]').addBack('[data-merge]').attr('data-merge') * 1 || 1);
 		}, this));
 
-		this.reset($.isNumeric(this.settings.startPosition) ? this.settings.startPosition : 0);
+		this.reset((function(n){return !isNaN(parseFloat(n))&&isFinite(n)})(this.settings.startPosition) ? this.settings.startPosition : 0);
 
 		this.invalidate('items');
 	};
@@ -1622,7 +1622,7 @@
 	Owl.prototype.trigger = function(name, data, namespace) {
 		var status = {
 			item: { count: this._items.length, index: this.current() }
-		}, handler = $.camelCase(
+		}, handler = (function(s){return s.replace(/-([a-z])/g,function(m,c){return c.toUpperCase()})})(
 			$.grep([ 'on', name, namespace ], function(v) { return v })
 				.join('-').toLowerCase()
 		), event = $.Event(

@@ -4,4 +4,4 @@
  * Include container--administration-menu.html.twig template from Gin.
  */
 #}
-{% include '@gin/navigation/container--administration-menu.html.twig' ignore missing %}
+{{ include(['@' ~ active_theme() ~ '/navigation/container--administration-menu.html.twig', '@gin/navigation/container--administration-menu.html.twig'], ignore_missing: true) }}

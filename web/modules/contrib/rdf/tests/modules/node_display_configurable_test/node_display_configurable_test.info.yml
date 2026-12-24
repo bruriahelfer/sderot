@@ -1,0 +1,12 @@
+name: 'Node configurable display module tests'
+type: module
+description: 'Support module for node \Drupal\Core\Field\BaseFieldDefinition::setDisplayConfigurable() testing.'
+package: Testing
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - drupal:rdf
+
+# Information added by Drupal.org packaging script on 2026-12-09
+version: '4.0.1'
+project: 'rdf'
+datestamp: 1796776178

@@ -85,15 +85,24 @@ class VideoEmbedDialog extends FormBase {
       $editor_settings = $editor->getSettings();
       $plugin_settings = NestedArray::getValue($editor_settings, [
         'plugins',
-        'video_embed',
+        'video_embed_wysiwyg_video_embed',
         'defaults',
         'children',
       ]);
+      if (empty($plugin_settings)) {
+        $plugin_settings = NestedArray::getValue($editor_settings, [
+          'plugins',
+          'video_embed',
+          'defaults',
+          'children',
+        ]);
+      }
       $settings = $plugin_settings ? $plugin_settings : [];
     }
 
     // Create a settings form from the existing video formatter.
     $form['settings'] = Video::mockInstance($settings)->settingsForm([], new FormState());
+
     $form['settings']['#type'] = 'fieldset';
     $form['settings']['#title'] = $this->t('Settings');
 

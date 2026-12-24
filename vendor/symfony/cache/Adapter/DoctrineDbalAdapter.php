@@ -21,6 +21,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\OraclePlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Platforms\SQLServerPlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\DefaultSchemaManagerFactory;
@@ -67,12 +68,16 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
      * @throws InvalidArgumentException When namespace contains invalid characters
      */
     public function __construct(
-        #[\SensitiveParameter] Connection|string $connOrDsn,
+        Connection|string $connOrDsn,
         private string $namespace = '',
         int $defaultLifetime = 0,
         array $options = [],
         ?MarshallerInterface $marshaller = null,
     ) {
+        if (!class_exists(PrimaryKeyConstraint::class)) {
+            throw new \LogicException(\sprintf('Using "%s" requires "doctrine/dbal" 4.3 or higher; try running "composer require doctrine/dbal:^4.3".', __CLASS__));
+        }
+
         if (isset($namespace[0]) && preg_match('#[^-+.A-Za-z0-9]#', $namespace, $match)) {
             throw new InvalidArgumentException(\sprintf('Namespace contains "%s" but only characters in [-+.A-Za-z0-9] are allowed.', $match[0]));
         }
@@ -129,10 +134,7 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
         }
     }
 
-    /**
-     * @return Schema The (possibly new) schema with the table added
-     */
-    public function configureSchema(Schema $schema, Connection $forConnection, \Closure $isSameDatabase)
+    public function configureSchema(Schema $schema, Connection $forConnection, \Closure $isSameDatabase): Schema
     {
         if ($schema->hasTable($this->table)) {
             return $schema;
@@ -147,7 +149,7 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
 
     public function prune(): bool
     {
-        $deleteSql = "DELETE FROM $this->table WHERE ".$this->compareLifetime('<=');
+        $deleteSql = "DELETE FROM $this->table WHERE $this->lifetimeCol + $this->timeCol <= ?";
         $params = [time()];
         $paramTypes = [ParameterType::INTEGER];
 
@@ -170,7 +172,7 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
         $now = time();
         $expired = [];
 
-        $sql = "SELECT $this->idCol, CASE WHEN $this->lifetimeCol IS NULL OR ".$this->compareLifetime('>')." THEN $this->dataCol ELSE NULL END FROM $this->table WHERE $this->idCol IN (?)";
+        $sql = "SELECT $this->idCol, CASE WHEN $this->lifetimeCol IS NULL OR $this->lifetimeCol + $this->timeCol > ? THEN $this->dataCol ELSE NULL END FROM $this->table WHERE $this->idCol IN (?)";
         $result = $this->conn->executeQuery($sql, [
             $now,
             $ids,
@@ -188,7 +190,7 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
         }
 
         if ($expired) {
-            $sql = "DELETE FROM $this->table WHERE ".$this->compareLifetime('<=')." AND $this->idCol IN (?)";
+            $sql = "DELETE FROM $this->table WHERE $this->lifetimeCol + $this->timeCol <= ? AND $this->idCol IN (?)";
             $this->conn->executeStatement($sql, [
                 $now,
                 $expired,
@@ -201,7 +203,7 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
 
     protected function doHave(string $id): bool
     {
-        $sql = "SELECT 1 FROM $this->table WHERE $this->idCol = ? AND ($this->lifetimeCol IS NULL OR ".$this->compareLifetime('>').')';
+        $sql = "SELECT 1 FROM $this->table WHERE $this->idCol = ? AND ($this->lifetimeCol IS NULL OR $this->lifetimeCol + $this->timeCol > ?)";
         $result = $this->conn->executeQuery($sql, [
             $id,
             time(),
@@ -217,16 +219,13 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
     {
         if ('' === $namespace) {
             $sql = $this->conn->getDatabasePlatform()->getTruncateTableSQL($this->table);
-            $params = [];
         } else {
-            // SQL Server also treats [ as a wildcard, while Oracle rejects an escape character followed by it
-            $namespace = preg_replace('sqlsrv' === $this->getPlatformName() ? '/[!%_[]/' : '/[!%_]/', '!$0', $namespace);
-            $sql = "DELETE FROM $this->table WHERE $this->idCol LIKE ? ESCAPE '!'";
-            $params = [$namespace.'%'];
+            $namespace = str_replace('_', '!_', $namespace);
+            $sql = "DELETE FROM $this->table WHERE $this->idCol LIKE '$namespace%' ESCAPE '!'";
         }
 
         try {
-            $this->conn->executeStatement($sql, $params);
+            $this->conn->executeStatement($sql);
         } catch (TableNotFoundException) {
         }
 
@@ -393,33 +392,14 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
 
         $platform = $this->conn->getDatabasePlatform();
 
-        if (interface_exists(DBALException::class)) {
-            // DBAL 4+
-            $sqlitePlatformClass = 'Doctrine\DBAL\Platforms\SQLitePlatform';
-        } else {
-            $sqlitePlatformClass = 'Doctrine\DBAL\Platforms\SqlitePlatform';
-        }
-
         return $this->platformName = match (true) {
             $platform instanceof AbstractMySQLPlatform => 'mysql',
-            $platform instanceof $sqlitePlatformClass => 'sqlite',
+            $platform instanceof SQLitePlatform => 'sqlite',
             $platform instanceof PostgreSQLPlatform => 'pgsql',
             $platform instanceof OraclePlatform => 'oci',
             $platform instanceof SQLServerPlatform => 'sqlsrv',
             default => $platform::class,
         };
-    }
-
-    /**
-     * Subtracting avoids overflowing 32-bit integer columns, but MySQL fails when an unsigned subtraction is negative.
-     */
-    private function compareLifetime(string $operator): string
-    {
-        if ('mysql' === $this->getPlatformName()) {
-            return "$this->lifetimeCol + $this->timeCol $operator ?";
-        }
-
-        return "$this->lifetimeCol $operator ? - $this->timeCol";
     }
 
     private function addTableToSchema(Schema $schema): Schema
@@ -465,10 +445,6 @@ class DoctrineDbalAdapter extends AbstractAdapter implements PruneableInterface
         $table->addColumn($this->lifetimeCol, 'integer', ['unsigned' => true, 'notnull' => false]);
         $table->addColumn($this->timeCol, 'integer', ['unsigned' => true]);
 
-        if (class_exists(PrimaryKeyConstraint::class)) {
-            $table->addPrimaryKeyConstraint(new PrimaryKeyConstraint(null, [new UnqualifiedName(Identifier::unquoted($this->idCol))], true));
-        } else {
-            $table->setPrimaryKey([$this->idCol]);
-        }
+        $table->addPrimaryKeyConstraint(new PrimaryKeyConstraint(null, [new UnqualifiedName(Identifier::unquoted($this->idCol))], true));
     }
 }

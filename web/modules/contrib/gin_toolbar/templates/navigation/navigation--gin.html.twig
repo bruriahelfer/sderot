@@ -4,4 +4,4 @@
  * Include navigation--gin.html.twig template from Gin.
  */
 #}
-{% include '@gin/navigation/navigation--gin.html.twig' ignore missing %}
+{{ include(['@' ~ active_theme() ~ '/navigation/navigation--gin.html.twig', '@gin/navigation/navigation--gin.html.twig'], ignore_missing: true) }}

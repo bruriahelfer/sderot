@@ -7,7 +7,7 @@
           <ol class="gin-breadcrumb__list">
             <li class="gin-breadcrumb__item">
               {% if entity_edit_url and entity_title %}
-                <a class="gin-breadcrumb__link gin-back-to-admin" href="{{ entity_edit_url }}">{{ 'Edit %title'|t({ '%title': entity_title }) }}</a>
+                <a class="gin-breadcrumb__link gin-back-to-admin" href="{{ entity_edit_url }}">{{ 'Edit %title'|t({'%title': entity_title}) }}</a>
               {% elseif admin_content_url %}
                 {# Display a different link when not on an entity page, or it is inaccessible. #}
                 <a class="gin-breadcrumb__link gin-back-to-admin" href="{{ admin_content_url }}">{{ 'Back to Administration'|t }}</a>
@@ -20,7 +20,7 @@
     {% if core_navigation %}
       {{ gin_secondary_toolbar }}
     {% else %}
-      {% include '@gin/navigation/toolbar--gin--secondary.html.twig' ignore missing %}
+      {{ include(['@' ~ active_theme() ~ '/navigation/toolbar--gin--secondary.html.twig', '@gin/navigation/toolbar--gin--secondary.html.twig'], ignore_missing: true) }}
     {% endif %}
   </div>
 </div>

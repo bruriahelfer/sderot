@@ -1,0 +1,12 @@
+name: 'RDF test module'
+type: module
+description: 'Test functionality for the RDF module.'
+package: Testing
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - drupal:rdf
+
+# Information added by Drupal.org packaging script on 2026-12-09
+version: '4.0.1'
+project: 'rdf'
+datestamp: 1796776178

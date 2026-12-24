@@ -40,7 +40,7 @@ class ProvidedFieldsTest extends MediaKernelTestBase {
   /**
    * Test cases for ::testProvidedFields().
    */
-  public function providedFieldsTestCases() {
+  public static function providedFieldsTestCases() {
     return [
       'Video ID (YouTube)' => [
         'https://www.youtube.com/watch?v=gnERPdAiuSo',
@@ -109,6 +109,15 @@ class ProvidedFieldsTest extends MediaKernelTestBase {
 
     $actual = $this->plugin->getMetadata($entity, $field);
     $this->assertEquals($expected, $actual);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUpFilesystem() {
+    parent::setUpFilesystem();
+    // Create the styles directory to prevent errors during plugin discovery.
+    mkdir($this->siteDirectory . '/files/styles', 0775, TRUE);
   }
 
   /**

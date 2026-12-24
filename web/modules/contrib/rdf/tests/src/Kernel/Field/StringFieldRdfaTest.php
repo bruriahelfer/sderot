@@ -2,41 +2,47 @@
 
 namespace Drupal\Tests\rdf\Kernel\Field;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\entity_test\Entity\EntityTest;
+use Drupal\rdf\RdfMappingHelper;
 
 /**
  * Tests RDFa output by text field formatters.
- *
- * @group rdf
  */
+#[Group('rdf')]
+#[RunTestsInSeparateProcesses]
 class StringFieldRdfaTest extends FieldRdfaTestBase {
 
   /**
    * {@inheritdoc}
    */
-  protected $fieldType = 'string';
+  protected string $fieldType = 'string';
 
   /**
    * The 'value' property value for testing.
    *
    * @var string
    */
-  protected $testValue = 'test_text_value';
+  protected string $testValue = 'test_text_value';
 
   /**
    * The 'summary' property value for testing.
    *
    * @var string
    */
-  protected $testSummary = 'test_summary_value';
+  protected string $testSummary = 'test_summary_value';
 
+  /**
+   * {@inheritdoc}
+   */
   protected function setUp(): void {
     parent::setUp();
 
     $this->createTestField();
 
     // Add the mapping.
-    $mapping = rdf_get_mapping('entity_test', 'entity_test');
+    $mapping = \Drupal::service(RdfMappingHelper::class)->getMapping('entity_test', 'entity_test');
     $mapping->setFieldMapping($this->fieldName, [
       'properties' => ['schema:text'],
     ])->save();
@@ -50,7 +56,7 @@ class StringFieldRdfaTest extends FieldRdfaTestBase {
   /**
    * Tests string formatters.
    */
-  public function testStringFormatters() {
+  public function testStringFormatters(): void {
     // Tests the string formatter.
     $this->assertFormatterRdfa(['type' => 'string'], 'http://schema.org/text', ['value' => $this->testValue]);
   }

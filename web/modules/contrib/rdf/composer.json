@@ -4,7 +4,11 @@
   "type": "drupal-module",
   "license": "GPL-2.0-or-later",
   "require": {
-    "drupal/core": "^9.4 || ^10.0",
-    "easyrdf/easyrdf": "^0.9 || ^1.0"
+    "drupal/core": "^11.3 || ^12"
+  },
+  "require-dev": {
+    "drupal/telephone": "^1.0",
+    "drupal/text_with_summary": "^1.0",
+    "sweetrdf/easyrdf": "^1.0"
   }
 }

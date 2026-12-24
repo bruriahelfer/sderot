@@ -48,7 +48,7 @@ class WidgetTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('Could not find a video provider to handle the given URL.');
 
     // Test a valid input.
-    $valid_input = 'https://vimeo.com/80896303';
+    $valid_input = 'https://vimeo.com/399842404';
     $this->submitForm([
       $this->fieldName . '[0][value]' => $valid_input,
     ], 'Save');
