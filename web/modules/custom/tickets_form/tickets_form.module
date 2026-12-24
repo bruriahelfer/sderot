@@ -3,3 +3,17 @@
 function tickets_form_preprocess_html(&$variables){
   $variables['#attached']['library'][] = 'tickets_form/tickets_form';
 }
+
+
+/**
+ * Implements hook_block_build_BASE_BLOCK_ID_alter() for views blocks.
+ *
+ * Drupal 11 renders views blocks through placeholders, so the "top" region is
+ * printed before it is known that the update banner is empty. Render this block
+ * directly, so that an empty banner leaves no empty region behind.
+ */
+function tickets_form_block_build_views_block_alter(array &$build, \Drupal\Core\Block\BlockPluginInterface $block) {
+  if ($block->getPluginId() === 'views_block:update_banner-block_1') {
+    $build['#create_placeholder'] = FALSE;
+  }
+}
