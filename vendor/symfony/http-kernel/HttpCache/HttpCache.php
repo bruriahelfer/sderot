@@ -17,7 +17,9 @@
 
 namespace Symfony\Component\HttpKernel\HttpCache;
 
+use Symfony\Component\HttpFoundation\Exception\RequestExceptionInterface;
 use Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException;
+use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -99,7 +101,12 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
         $this->surrogate = $surrogate;
 
         // needed in case there is a fatal error because the backend is too slow to respond
-        register_shutdown_function($this->store->cleanup(...));
+        $pid = getmypid();
+        register_shutdown_function(static function () use ($store, $pid) {
+            if ($pid === getmypid()) {
+                $store->cleanup();
+            }
+        });
 
         $this->options = array_merge([
             'debug' => false,
@@ -310,10 +317,23 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
             try {
                 $this->store->invalidate($request);
 
+                $server = $request->server->all();
+
+                // Request::create() derives headers from $server, so headers set on the request must be copied there
+                foreach ($request->headers->all() as $key => $value) {
+                    $key = strtoupper(str_replace('-', '_', $key));
+
+                    if (\in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH', 'CONTENT_MD5'], true)) {
+                        $server[$key] = implode(', ', $value);
+                    } else {
+                        $server['HTTP_'.$key] = implode(', ', $value);
+                    }
+                }
+
                 // As per the RFC, invalidate Location and Content-Location URLs if present
                 foreach (['Location', 'Content-Location'] as $header) {
                     if ($uri = $response->headers->get($header)) {
-                        $subRequest = Request::create($uri, 'get', [], [], [], $request->server->all());
+                        $subRequest = Request::create($uri, 'get', [], [], [], $server);
 
                         $this->store->invalidate($subRequest);
                     }
@@ -352,7 +372,9 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
         } catch (\Exception $e) {
             $this->record($request, 'lookup-failed');
 
-            if ($this->options['debug']) {
+            // Request throws on an invalid host or conflicting forwarded headers only once,
+            // so passing the request on would hide the error from the application
+            if ($this->options['debug'] || $e instanceof RequestExceptionInterface) {
                 throw $e;
             }
 
@@ -368,7 +390,12 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
         if (!$this->isFreshEnough($request, $entry)) {
             $this->record($request, 'stale');
 
-            return $this->validate($request, $entry, $catch);
+            try {
+                return $this->validate($request, $entry, $catch);
+            } finally {
+                // release the lock taken by isFreshEnough(), even when nothing was stored
+                $this->store->unlock($request);
+            }
         }
 
         if ($entry->headers->hasCacheControlDirective('no-cache')) {
@@ -399,30 +426,25 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
             $subRequest->setMethod('GET');
         }
 
+        // Send our cached validators only: a 304 for the ones of the client
+        // would not tell whether the cache entry is still valid
+        $subRequest->headers->remove('If-Modified-Since');
+        $subRequest->headers->remove('If-None-Match');
+
         // add our cached last-modified validator
         if ($entry->headers->has('Last-Modified')) {
             $subRequest->headers->set('If-Modified-Since', $entry->headers->get('Last-Modified'));
         }
 
-        // Add our cached etag validator to the environment.
-        // We keep the etags from the client to handle the case when the client
-        // has a different private valid entry which is not cached here.
-        $cachedEtags = $entry->getEtag() ? [$entry->getEtag()] : [];
-        $requestEtags = $request->getETags();
-        if ($etags = array_unique(array_merge($cachedEtags, $requestEtags))) {
-            $subRequest->headers->set('If-None-Match', implode(', ', $etags));
+        // add our cached etag validator
+        if ($entry->getEtag()) {
+            $subRequest->headers->set('If-None-Match', $entry->getEtag());
         }
 
         $response = $this->forward($subRequest, $catch, $entry);
 
         if (304 == $response->getStatusCode()) {
             $this->record($request, 'valid');
-
-            // return the response and not the cache entry if the response is valid but not cached
-            $etag = $response->getEtag();
-            if ($etag && \in_array($etag, $requestEtags) && !\in_array($etag, $cachedEtags)) {
-                return $response;
-            }
 
             $entry = clone $entry;
             $entry->headers->remove('Date');
@@ -550,7 +572,7 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
 
         if ($this->isPrivateRequest($request) && !$response->headers->hasCacheControlDirective('public')) {
             $response->setPrivate();
-        } elseif ($this->options['default_ttl'] > 0 && null === $response->getTtl() && !$response->headers->getCacheControlDirective('must-revalidate')) {
+        } elseif ($this->options['default_ttl'] > 0 && null === $response->getTtl() && !$response->headers->getCacheControlDirective('must-revalidate') && !$this->isExplicitlyPrivate($response)) {
             $response->setTtl($this->options['default_ttl']);
         }
 
@@ -601,6 +623,12 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
         if ($this->waitForLock($request)) {
             throw new CacheWasLockedException(); // unwind back to handle(), try again
         }
+
+        // a no-cache entry must be validated anyway, call the backend
+        if ($entry->headers->hasCacheControlDirective('no-cache')) {
+            return false;
+        }
+
         // backend is slow as hell, send a 503 response (to avoid the dog pile effect)
         $entry->setStatusCode(503);
         if (!$entry->headers->has('X-Body-File') && !$entry->headers->has('X-Body-Eval')) {
@@ -736,6 +764,17 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
     }
 
     /**
+     * Checks if the Response was marked as private, as opposed to the "private"
+     * directive that ResponseHeaderBag adds when no other directive says so.
+     */
+    private function isExplicitlyPrivate(Response $response): bool
+    {
+        return \Closure::bind(function (): bool {
+            return isset($this->cacheControl['private']);
+        }, $response->headers, HeaderBag::class)();
+    }
+
+    /**
      * Records that an event took place.
      */
     private function record(Request $request, string $event): void
@@ -766,6 +805,10 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
      */
     private function mayServeStaleWhileRevalidate(Response $entry): bool
     {
+        if ($entry->mustRevalidate()) {
+            return false;
+        }
+
         $timeout = $entry->headers->getCacheControlDirective('stale-while-revalidate');
         $timeout ??= $this->options['stale_while_revalidate'];
 

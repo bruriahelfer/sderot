@@ -1,0 +1,15 @@
+{
+    "name": "drupal/views_ajax_history",
+    "type": "drupal-module",
+    "description": "Add bookmarking abilities to AJAX Views.",
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://www.drupal.org/project/views_ajax_history",
+    "support": {
+        "issues": "https://www.drupal.org/project/issues/views_ajax_history",
+        "source": "https://git.drupalcode.org/project/views_ajax_history"
+    },
+    "require-dev": {
+        "drupal/facets": "^2.0 || ^3.0",
+        "drupal/search_api": "^1.29"
+    }
+}

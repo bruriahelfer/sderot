@@ -3,12 +3,14 @@
 namespace Drupal\Tests\better_exposed_filters\FunctionalJavascript;
 
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the links filter widget.
  *
  * @group better_exposed_filters
  */
+#[RunTestsInSeparateProcesses]
 class BetterExposedFiltersLinksTest extends BetterExposedFiltersTestBase {
 
   /**

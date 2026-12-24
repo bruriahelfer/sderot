@@ -1,0 +1,6 @@
+services:
+  # Hook implementations, also called by the legacy hooks in the .module file
+  # on Drupal versions without object-oriented hooks.
+  Drupal\views_ajax_history_test\Hook\ViewsAjaxHistoryTestHooks:
+    class: Drupal\views_ajax_history_test\Hook\ViewsAjaxHistoryTestHooks
+    autowire: true

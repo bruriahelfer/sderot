@@ -357,7 +357,7 @@ abstract class FilterWidgetBase extends BetterExposedFiltersWidgetBase implement
           $details[$field_id . '_collapsible']['#open'] = TRUE;
         }
 
-        $collapsible_field_id = match(TRUE) {
+        $collapsible_field_id = match (TRUE) {
           !empty($form["{$field_id}_wrapper"]) => "{$field_id}_wrapper",
           !empty($form[$field_id]) => $field_id,
           // Make it safe for future changes, and use field_id as backup.

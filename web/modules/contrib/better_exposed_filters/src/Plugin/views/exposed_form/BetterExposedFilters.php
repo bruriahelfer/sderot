@@ -13,7 +13,6 @@ use Drupal\Core\Render\ElementInfoManagerInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Theme\ThemeManagerInterface;
 use Drupal\Core\Url;
-use Drupal\filter\FilterFormatRepositoryInterface;
 use Drupal\better_exposed_filters\Plugin\BetterExposedFiltersWidgetManager;
 use Drupal\views\Attribute\ViewsExposedForm;
 use Drupal\views\Plugin\views\exposed_form\InputRequired;
@@ -57,9 +56,6 @@ class BetterExposedFilters extends InputRequired {
    *   The Request object.
    * @param \Drupal\breakpoint\BreakpointManagerInterface|null $breakpointManager
    *   The breakpoint manager.
-   * @param \Drupal\filter\FilterFormatRepositoryInterface|null $formatRepository
-   *   The filter format repository (Drupal 11.4+), required by the parent
-   *   InputRequired plugin as of Drupal 12.
    */
   public function __construct(
     array $configuration,
@@ -73,15 +69,8 @@ class BetterExposedFilters extends InputRequired {
     protected ElementInfoManagerInterface $elementInfo,
     protected Request $request,
     protected ?BreakpointManagerInterface $breakpointManager,
-    $formatRepository = NULL,
   ) {
-    // The format repository only exists in Drupal 11.4+.
-    if ($formatRepository) {
-      parent::__construct($configuration, $plugin_id, $plugin_definition, $formatRepository);
-    }
-    else {
-      parent::__construct($configuration, $plugin_id, $plugin_definition);
-    }
+    parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
 
   /**
@@ -100,7 +89,6 @@ class BetterExposedFilters extends InputRequired {
       $container->get('element_info'),
       $container->get('request_stack')->getCurrentRequest(),
       $container->has('breakpoint.manager') ? $container->get('breakpoint.manager') : NULL,
-      $container->has(FilterFormatRepositoryInterface::class) ? $container->get(FilterFormatRepositoryInterface::class) : NULL,
     );
   }
 
@@ -1297,8 +1285,8 @@ class BetterExposedFilters extends InputRequired {
       // @todo remove once core issue is resolved.
       // @see https://www.drupal.org/project/drupal/issues/2190333
       if (!in_array('processGroup', array_column($element['#process'], 1))) {
-        $element['#process'][] = ['\Drupal\Core\Render\Element\RenderElement', 'processGroup'];
-        $element['#pre_render'][] = ['\Drupal\Core\Render\Element\RenderElement', 'preRenderGroup'];
+        $element['#process'][] = ['\Drupal\Core\Render\Element\RenderElementBase', 'processGroup'];
+        $element['#pre_render'][] = ['\Drupal\Core\Render\Element\RenderElementBase', 'preRenderGroup'];
       }
     }
 

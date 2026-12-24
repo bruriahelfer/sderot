@@ -262,10 +262,10 @@ class ParagraphCloneForm extends ContentEntityForm {
     $destination_entity->get($destination_field)->appendItem($this->entity);
 
     if ($this->lineageRevisioner()->shouldCreateNewRevision($destination_entity)) {
-      $this->lineageRevisioner()->saveNewRevision($destination_entity);
+      $result = $this->lineageRevisioner()->saveNewRevision($destination_entity);
     }
     else {
-      $destination_entity->save();
+      $result = $destination_entity->save();
     }
 
     $this->entity = $this->entityTypeManager
@@ -281,7 +281,11 @@ class ParagraphCloneForm extends ContentEntityForm {
     if ($request->query->has('destination')) {
       $request->query->remove('destination');
     }
-    $form_state->setRedirectUrl($destination_entity->toUrl());
+    // If the destination entity is a paragraph, we need to redirect to the
+    // root entity:
+    $form_state->setRedirectUrl($this->getRootEntityUrl($destination_entity));
+
+    return $result;
   }
 
 }

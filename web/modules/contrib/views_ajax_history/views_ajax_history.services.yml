@@ -1,0 +1,10 @@
+services:
+  views_ajax_history.remove_core_browser_url_subscriber:
+    class: Drupal\views_ajax_history\EventSubscriber\RemoveCoreBrowserUrlSubscriber
+    tags:
+      - { name: event_subscriber }
+  # Hook implementations, also called by the legacy hooks in the .module file
+  # on Drupal versions without object-oriented hooks.
+  Drupal\views_ajax_history\Hook\ViewsAjaxHistoryHooks:
+    class: Drupal\views_ajax_history\Hook\ViewsAjaxHistoryHooks
+    autowire: true

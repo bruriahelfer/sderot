@@ -1,0 +1,11 @@
+name: 'CKEditor Media Embed test'
+type: module
+description: 'Answers oEmbed requests from local fixtures for the CKEditor Media Embed functional tests, so no third-party provider is called.'
+package: Testing
+hidden: true
+core_version_requirement: ^10.6 || ^11.4 || ^12
+
+# Information added by Drupal.org packaging script on 2026-12-12
+version: '2.0.11'
+project: 'ckeditor_media_embed'
+datestamp: 1797113145

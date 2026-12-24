@@ -3,7 +3,6 @@
 namespace Drupal\ckeditor_media_embed\Command;
 
 use Drupal\ckeditor_media_embed\AssetManager;
-use Drupal\Core\Archiver\Tar;
 use Drupal\Core\Asset\LibraryDiscoveryInterface;
 use Drupal\Core\Config\ConfigFactory;
 use GuzzleHttp\Client;
@@ -147,15 +146,15 @@ class CliCommandWrapper {
 
     $package_name = AssetManager::getCKEditorDevFullPackageName($this->packageVersion);
     $package_metadata_url = AssetManager::getNPMRegistryPackageUrl($this->packageVersion);
-    $package_url = $this->getNPMRegistryDistUrl($package_metadata_url);
+    $package_url = $this->getNpmRegistryDistUrl($package_metadata_url);
     $package_directory = sys_get_temp_dir() . '/' . $package_name;
     $package_archive = sys_get_temp_dir() . "/$package_name.tgz";
 
     try {
       $this->downloadFile($package_url, $package_archive);
       if (is_file($package_archive)) {
-        $archive = new Tar($package_archive);
-        $archive->extract($package_directory);
+        $archive = new \PharData($package_archive);
+        $archive->extractTo($package_directory, NULL, TRUE);
         $command->getIo()->success(sprintf(
           $command->getMessage('success-downloading-package'), $this->packageVersion
         ));
@@ -209,7 +208,7 @@ class CliCommandWrapper {
    * @return string
    *   The absolute URL to the downloadable archive.
    */
-  protected function getNPMRegistryDistUrl($url) {
+  protected function getNpmRegistryDistUrl($url) {
     $response = $this->httpClient->get($url);
     $parsed = json_decode($response->getBody());
 

@@ -17,17 +17,15 @@ include:
       - '/includes/include.drupalci.main.yml'
       - '/includes/include.drupalci.variables.yml'
       - '/includes/include.drupalci.workflows.yml'
-#
+
 ################
 # Pipeline configuration variables are defined with default values and descriptions in the file
 # https://git.drupalcode.org/project/gitlab_templates/-/blob/main/includes/include.drupalci.variables.yml
-# Uncomment the lines below if you want to override any of the variables. The following is just an example.
 ################
 variables:
   SKIP_ESLINT: '1'
   SKIP_STYLELINT: '1'
   _CSPELL_WORDS: 'testdox, viewunpublished'
-  OPT_IN_TEST_CURRENT: 1
   OPT_IN_TEST_PREVIOUS_MAJOR: 1
 
 # Drupal 12 support is only added to 2.0.x, this branch is maintenance only.

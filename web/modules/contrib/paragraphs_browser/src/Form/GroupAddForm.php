@@ -120,9 +120,7 @@ class GroupAddForm extends EntityForm {
 
     $form_state->setRedirectUrl($this->entity->toUrl('groups-form'));
   }
-  public function save(array $form, FormStateInterface $form_state) {
-    $this->entity->save();
-  }
+
   function exists($value) {
     $this->entity->groupManager()->getGroup($value);
   }

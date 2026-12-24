@@ -3,6 +3,7 @@
 namespace Drupal\Tests\better_exposed_filters\Kernel;
 
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the radio buttons/checkboxes filter widget (i.e. "bef").
@@ -11,6 +12,7 @@ use Drupal\views\Views;
  *
  * @see \Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\RadioButtons
  */
+#[RunTestsInSeparateProcesses]
 class BetterExposedFiltersKernelTest extends BetterExposedFiltersKernelTestBase {
 
   /**

@@ -83,7 +83,8 @@ class ParagraphLineageRevisioner {
     }
 
     try {
-      $entity->setNewRevision();
+      $storage = $this->entityTypeManager->getStorage($entity->getEntityTypeId());
+      $entity = $storage->createRevision($entity);
     }
     catch (\LogicException $e) {
       // A content entity not necessarily supports revisioning.

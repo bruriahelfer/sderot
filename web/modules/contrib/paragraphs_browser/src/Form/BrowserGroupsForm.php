@@ -11,21 +11,20 @@ use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
-use Drupal\search_api\UnsavedConfigurationInterface;
 use Drupal\Core\TempStore\SharedTempStoreFactory;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Class CleanupUrlAliases.
+ * Provides the "Manage Groups" form for each browser type.
  *
  * @package Drupal\paragraphs_browser\Form
  */
 class BrowserGroupsForm extends EntityForm {
 
   /**
-   * The index for which the fields are configured.
+   * The browser type to configure.
    *
-   * @var \Drupal\search_api\IndexInterface
+   * @var \Drupal\paragraphs_browser\BrowserTypeInterface
    */
   protected $entity;
 
@@ -160,14 +159,6 @@ class BrowserGroupsForm extends EntityForm {
         '#submit' => array('::submitForm', '::save'),
       ),
     );
-    if ($this->entity instanceof UnsavedConfigurationInterface && $this->entity->hasChanges()) {
-      $actions['cancel'] = array(
-        '#type' => 'submit',
-        '#value' => $this->t('Cancel'),
-        '#button_type' => 'danger',
-        '#submit' => array('::cancel'),
-      );
-    }
     return $actions;
   }
 
@@ -186,27 +177,9 @@ class BrowserGroupsForm extends EntityForm {
    * {@inheritdoc}
    */
   public function save(array $form, FormStateInterface $form_state) {
-    $paragraphs_browser = $this->entity;
-    $changes = TRUE;
-    if ($paragraphs_browser instanceof UnsavedConfigurationInterface) {
-      if ($paragraphs_browser->hasChanges()) {
-        $paragraphs_browser->savePermanent();
-      }
-      else {
-        $paragraphs_browser->discardChanges();
-        $changes = FALSE;
-      }
-    }
-    else {
-      $paragraphs_browser->save();
-    }
+    $this->entity->save();
 
-    if ($changes) {
-      $this->messenger()->addStatus($this->t('The changes were successfully saved.'));
-    }
-    else {
-      $this->messenger()->addStatus($this->t('No values were changed.'));
-    }
+    $this->messenger()->addStatus($this->t('The changes were successfully saved.'));
 
     return SAVED_UPDATED;
   }
@@ -220,10 +193,6 @@ class BrowserGroupsForm extends EntityForm {
    *   The current state of the form.
    */
   public function cancel(array &$form, FormStateInterface $form_state) {
-    if ($this->entity instanceof UnsavedConfigurationInterface && $this->entity->hasChanges()) {
-      $this->entity->discardChanges();
-    }
-
     $form_state->setRedirectUrl($this->entity->toUrl('canonical'));
   }
 

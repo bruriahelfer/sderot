@@ -170,7 +170,8 @@ class SmtpTransport extends AbstractTransport
 
     protected function parseMessageId(string $mtaResult): string
     {
-        return preg_match('/^250 (?:\S+ )?Ok:?+ (?:queued as |id=)?+(?P<id>[A-Z0-9._-]++)/im', $mtaResult, $matches) ? $matches['id'] : '';
+        // an id without a prefix must contain a digit, so that a word like "queued" is not taken as the id
+        return preg_match('/^250 (?:\S+ )?Ok:?+ (?:queued as |ids?=|(?=[A-Z._-]*+\d))(?P<id>[A-Z0-9._-]++)/im', $mtaResult, $matches) ? $matches['id'] : '';
     }
 
     public function __toString(): string
@@ -223,7 +224,7 @@ class SmtpTransport extends AbstractTransport
 
             $this->executeCommand("DATA\r\n", [354]);
             try {
-                foreach (AbstractStream::replace("\r\n.", "\r\n..", $message->toIterable()) as $chunk) {
+                foreach (self::encodeData($message->toIterable()) as $chunk) {
                     $this->stream->write($chunk, false);
                 }
                 $this->stream->flush();
@@ -367,6 +368,41 @@ class SmtpTransport extends AbstractTransport
         } while ($line && isset($line[3]) && ' ' !== $line[3]);
 
         return $response;
+    }
+
+    private static function encodeData(iterable $chunks): \Generator
+    {
+        $atLineStart = true;
+        $carry = '';
+
+        foreach ($chunks as $chunk) {
+            $chunk = $carry.$chunk;
+            $carry = '';
+
+            if ("\r" === substr($chunk, -1)) {
+                $carry = "\r";
+                $chunk = substr($chunk, 0, -1);
+            }
+
+            if ('' === $chunk) {
+                continue;
+            }
+
+            $chunk = str_replace("\n", "\r\n", str_replace(["\r\n", "\r"], "\n", $chunk));
+            $chunk = str_replace("\r\n.", "\r\n..", $chunk);
+
+            if ($atLineStart && '.' === $chunk[0]) {
+                $chunk = '.'.$chunk;
+            }
+
+            $atLineStart = "\n" === substr($chunk, -1);
+
+            yield $chunk;
+        }
+
+        if ('' !== $carry) {
+            yield "\r\n";
+        }
     }
 
     private function checkRestartThreshold(): void

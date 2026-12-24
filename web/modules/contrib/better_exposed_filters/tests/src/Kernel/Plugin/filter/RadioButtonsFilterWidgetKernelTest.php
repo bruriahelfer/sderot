@@ -8,6 +8,7 @@ use Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\RadioButt
 use Drupal\Core\Form\FormState;
 use Drupal\Tests\better_exposed_filters\Kernel\BetterExposedFiltersKernelTestBase;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the RadioButtons/Checkboxes filter widget.
@@ -16,6 +17,7 @@ use Drupal\views\Views;
  *
  * @see \Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\RadioButtons
  */
+#[RunTestsInSeparateProcesses]
 class RadioButtonsFilterWidgetKernelTest extends BetterExposedFiltersKernelTestBase {
 
   /**

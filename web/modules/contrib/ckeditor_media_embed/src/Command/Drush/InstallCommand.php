@@ -5,10 +5,10 @@ namespace Drupal\ckeditor_media_embed\Command\Drush;
 use Drupal\ckeditor_media_embed\Command\CKEditorCliCommandInterface;
 use Drupal\ckeditor_media_embed\Command\CliCommandWrapper;
 use Drupal\Core\Extension\ModuleHandlerInterface;
-use Drupal\Core\Serialization\Yaml;
-use Drush\Style\DrushStyle;
+use Drupal\Component\Serialization\Yaml;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\StyleInterface;
 
 /**
  * The install command.
@@ -44,9 +44,9 @@ class InstallCommand implements CKEditorCliCommandInterface {
   protected $output;
 
   /**
-   * The input/output service provided by Drush.
+   * The input/output style.
    *
-   * @var \Drush\Style\DrushStyle
+   * @var \Symfony\Component\Console\Style\StyleInterface
    */
   protected $io;
 
@@ -70,10 +70,10 @@ class InstallCommand implements CKEditorCliCommandInterface {
    *   An InputInterface instance.
    * @param \Symfony\Component\Console\Output\OutputInterface $output
    *   An OutputInterface instance.
-   * @param \Drush\Style\DrushStyle $io
-   *   The Drush i/o object.
+   * @param \Symfony\Component\Console\Style\StyleInterface $io
+   *   The i/o style.
    */
-  public function execute(InputInterface $input, OutputInterface $output, DrushStyle $io) {
+  public function execute(InputInterface $input, OutputInterface $output, StyleInterface $io) {
     $this->input = $input;
     $this->output = $output;
     $this->io = $io;
@@ -94,9 +94,7 @@ class InstallCommand implements CKEditorCliCommandInterface {
    * @return $this
    */
   protected function setMessages($path_to_message_file) {
-    $messages = Yaml::decode(file_get_contents($path_to_message_file))['messages'];
-
-    $this->messages = array_map('dt', $messages);
+    $this->messages = Yaml::decode(file_get_contents($path_to_message_file))['messages'];
 
     return $this;
   }
@@ -126,6 +124,11 @@ class InstallCommand implements CKEditorCliCommandInterface {
    * {@inheritdoc}
    */
   public function confirmation($question, $default = FALSE) {
+    // Answer no with --no, as Drush does, whatever runs the command.
+    if ($this->input->hasOption('no') && $this->input->getOption('no')) {
+      $this->io->warning($question . ': no.');
+      return FALSE;
+    }
     return $this->io->confirm($question, $default);
   }
 

@@ -10,12 +10,14 @@ use Drupal\better_exposed_filters\Plugin\BetterExposedFiltersWidgetBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Request;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests protected helpers on BetterExposedFiltersWidgetBase.
  */
 #[CoversClass(BetterExposedFiltersWidgetBase::class)]
 #[Group('better_exposed_filters')]
+#[RunTestsInSeparateProcesses]
 class BetterExposedFiltersWidgetBaseTest extends UnitTestCase {
 
   /**

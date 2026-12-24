@@ -1,0 +1,31 @@
+# Settings page: applies the saved light / dark choice before the first paint.
+settings.theme:
+  header: true
+  js:
+    js/theme-init.js: {}
+
+# Settings page: styles in cascade order, scripts in dependency order.
+settings:
+  css:
+    theme:
+      css/tokens.css: {}
+      css/base.css: {}
+      css/components.css: {}
+      css/banners.css: {}
+      css/settings.css: {}
+      css/tabs.css: {}
+      css/paid.css: {}
+      css/score.css: {}
+      css/responsive.css: {}
+  js:
+    js/core.js: {}
+    js/ui.js: {}
+    js/theme.js: {}
+    js/tabs.js: {}
+    js/plan.js: {}
+    js/paid-features.js: {}
+    js/score.js: {}
+    js/settings-form.js: {}
+    js/save.js: {}
+    js/dashboard.js: {}
+    js/app.js: {}

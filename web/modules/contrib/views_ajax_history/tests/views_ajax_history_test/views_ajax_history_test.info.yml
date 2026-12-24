@@ -1,0 +1,13 @@
+name: 'Views AJAX History Test'
+type: module
+description: Support module for testing.
+package: Testing
+dependencies:
+  - drupal:views_ajax_history
+  - drupal:views
+  - drupal:node
+
+# Information added by Drupal.org packaging script on 2026-11-12
+version: '8.x-1.9'
+project: 'views_ajax_history'
+datestamp: 1794466584

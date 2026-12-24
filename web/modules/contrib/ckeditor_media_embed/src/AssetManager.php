@@ -5,8 +5,11 @@ namespace Drupal\ckeditor_media_embed;
 use Drupal\Component\Serialization\Exception\InvalidDataTypeException;
 use Drupal\Core\Asset\Exception\InvalidLibraryFileException;
 use Drupal\Core\Asset\LibraryDiscoveryInterface;
-use Drupal\Core\Serialization\Yaml;
+use Drupal\Component\Serialization\Yaml;
 use Drupal\Core\Config\ConfigFactory;
+use Drupal\Core\Render\Markup;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Url;
 
 /**
  * The AssetManager facade for managing CKEditor plugins.
@@ -24,7 +27,7 @@ class AssetManager {
    *
    * @var string
    */
-  private static $packageName= '@ckeditor/ckeditor5-media-embed';
+  private static $packageName = '@ckeditor/ckeditor5-media-embed';
 
   /**
    * Drupal\ckeditor_media_embed\packagePrefix definition.
@@ -97,7 +100,7 @@ class AssetManager {
    *   The name of the plugin to check installation.
    *
    * @return bool
-   *   Returns TRUE if the specfied CKEditor plugin is installed and FALSE
+   *   Returns TRUE if the specified CKEditor plugin is installed and FALSE
    *   otherwise.
    */
   public static function pluginIsInstalled($plugin_name) {
@@ -222,24 +225,29 @@ class AssetManager {
   }
 
   /**
-   * Retrieve the path of the CKEditor plugins for use in a URL.
+   * Retrieve the path of the CKEditor plugins for use in a library definition.
+   *
+   * The path is root-relative: in a library definition a leading slash means
+   * "relative to the Drupal root", and core adds the base path when it renders
+   * the asset. It must not depend on the current request, because the library
+   * definitions are cached: a cache rebuilt from Drush would otherwise store a
+   * host such as http://localhost for every later web request.
    *
    * @return string
-   *   The path to the CKEditor plugins for use in a URL.
+   *   The root-relative path to the CKEditor plugins.
    */
   // @codingStandardsIgnoreLine
   public static function getCKEditorLibraryPluginPath() {
-    $origin_url = \Drupal::request()->getSchemeAndHttpHost() . \Drupal::request()->getBaseUrl();
-    return $origin_url . '/libraries/' . self::$ckeditorName . '/plugins/';
+    return '/libraries/' . self::$ckeditorName . '/plugins/';
   }
 
   /**
    * Retrieve the system directory of the CKEditor plugins.
    *
-   * The plugin directory is used with commands and abolute system path.
+   * The plugin directory is used with commands and absolute system path.
    *
    * @return string
-   *   The diretory to the CKEditor plugins for use in a with commands and
+   *   The directory to the CKEditor plugins for use in a with commands and
    *   absolute system paths.
    */
   // @codingStandardsIgnoreLine
@@ -270,6 +278,38 @@ class AssetManager {
   // @codingStandardsIgnoreLine
   public static function getCKEditorDevFullPackageName($version) {
     return self::$packagePrefix . '-' . $version;
+  }
+
+  /**
+   * Retrieve the install instructions message.
+   *
+   * @param bool $prefix
+   *   (Optional) Determine if the prefix should be prepended to the install
+   *   message. Defaults to true.
+   * @param bool $update
+   *   (Optional) Give the update instructions instead. Defaults to false.
+   *
+   * @return string|\Drupal\Component\Render\MarkupInterface
+   *   A safe string representation of the install instructions.
+   */
+  public static function getInstallInstructions($prefix = TRUE, $update = FALSE) {
+    $message_prefix = '';
+
+    if ($prefix) {
+      $message_prefix = new TranslatableMarkup('The required CKEditor plugs are missing.');
+    }
+
+    return Markup::create((string) new TranslatableMarkup('@prefix To :op the CKEditor plugins run <strong><code>drush ckeditor_media_embed::op</code></strong> if you have <a href=":drush" target="_blank">Drush</a> installed. Otherwise, please see the <a href=":project_page" target="_blank">installation instructions</a> on the page for additional :op methods.',
+      [
+        ':op' => $update ? 'update' : 'install',
+        ':drush' => Url::fromUri('https://drush.org/', ['absolute' => TRUE])->toString(),
+        ':project_page' => Url::fromUri('https://www.drupal.org/project/ckeditor_media_embed', [
+          'absolute' => TRUE,
+          'fragment' => 'ckeditor-media-embed--install',
+        ])->toString(),
+        '@prefix' => $message_prefix,
+      ]
+    ));
   }
 
 }

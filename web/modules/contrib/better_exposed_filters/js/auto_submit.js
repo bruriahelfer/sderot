@@ -132,8 +132,11 @@
 
         // Ensure that have a delay.
         autoSubmitDelay = autoSubmitDelay || 500;
-        // Separate debounce instance for date inputs change event.
-        let dateInputChangeDebounce = Drupal.debounce(triggerSubmit, autoSubmitDelay, false);
+        // Date inputs fire 'change' as soon as a valid partial date is
+        // entered (e.g. min === max in a range). They must not inherit the
+        // textfield delay, which may be much larger and would prevent Ajax
+        // date range filters from responding. Use a short fixed debounce.
+        let dateInputChangeDebounce = Drupal.debounce(triggerSubmit, 500, false);
 
         // Attach event listeners.
         $(once('bef-auto-submit', $needsAutoSubmit))

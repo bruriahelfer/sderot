@@ -4,6 +4,7 @@ namespace Drupal\Tests\better_exposed_filters\Kernel\Plugin\pager;
 
 use Drupal\Tests\better_exposed_filters\Kernel\BetterExposedFiltersKernelTestBase;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the links pager widget (i.e. "bef").
@@ -12,6 +13,7 @@ use Drupal\views\Views;
  *
  * @see \Drupal\better_exposed_filters\Plugin\better_exposed_filters\pager\RadioButtons
  */
+#[RunTestsInSeparateProcesses]
 class LinksPagerWidgetKernelTest extends BetterExposedFiltersKernelTestBase {
 
   /**

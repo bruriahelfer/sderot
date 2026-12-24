@@ -11,6 +11,7 @@ use Drupal\Component\Utility\Html;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\CloseModalDialogCommand;
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\EntityFieldManager;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
@@ -68,6 +69,13 @@ class ParagraphsBrowserForm extends FormBase {
   protected $fileUrlGenerator;
 
   /**
+   * The EntityFieldManager service.
+   *
+   * @var \Drupal\Core\Entity\EntityFieldManager
+   */
+  protected $entityFieldManager;
+
+  /**
    * Constructs a new ParagraphsBrowserForm object.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
@@ -78,14 +86,17 @@ class ParagraphsBrowserForm extends FormBase {
    *   The module handler.
    * @param \Drupal\Core\Session\AccountInterface $current_user
    *   The current user.
+   * @param \Drupal\Core\Entity\EntityFieldManager $entity_field_manager
+   *   The EntityField manager service.
    * @param \Drupal\Core\File\FileUrlGeneratorInterface|null $file_url_generator
    *   The file URL generator.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info, ModuleHandlerInterface $module_handler, AccountInterface $current_user, ?FileUrlGeneratorInterface $file_url_generator = NULL) {
+  public function __construct(EntityTypeManagerInterface $entity_type_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info, ModuleHandlerInterface $module_handler, AccountInterface $current_user, EntityFieldManager $entity_field_manager, ?FileUrlGeneratorInterface $file_url_generator = NULL) {
     $this->entityTypeManager = $entity_type_manager;
     $this->entityTypeBundleInfo = $entity_type_bundle_info;
     $this->moduleHandler = $module_handler;
     $this->currentUser = $current_user;
+    $this->entityFieldManager = $entity_field_manager;
     $this->fileUrlGenerator = $file_url_generator;
   }
 
@@ -98,6 +109,7 @@ class ParagraphsBrowserForm extends FormBase {
       $container->get('entity_type.bundle.info'),
       $container->get('module_handler'),
       $container->get('current_user'),
+      $container->get('entity_field.manager'),
       $container->get('file_url_generator')
     );
   }
@@ -112,13 +124,16 @@ class ParagraphsBrowserForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state, ?FieldConfig $field_config = null, $paragraphs_browser_type = null, $uuid = null) {
+  public function buildForm(array $form, FormStateInterface $form_state, $field_config = null, $paragraphs_browser_type = null, $uuid = null) {
     $form_state->addBuildInfo('uuid', $uuid);
 
     $form['#attached']['library'][] = 'paragraphs_browser/modal';
 
-    $field_name = $field_config->getName();
-    $handler_settings = $field_config->getSetting('handler_settings');
+    [$entity_type, $bundle, $field_name] = explode('.', $field_config);
+    $bundle_fields = $this->entityFieldManager->getFieldDefinitions($entity_type, $bundle);
+    $field_definition = $bundle_fields[$field_name];
+    $field_name = $field_definition->getName();
+    $handler_settings = $field_definition->getSetting('handler_settings');
     $target_bundles = is_array($handler_settings['target_bundles']) ?
       array_keys($handler_settings['target_bundles']) : [];
     $paragraph_type_storage = $this->entityTypeManager
@@ -144,11 +159,19 @@ class ParagraphsBrowserForm extends FormBase {
     $target_bundles_drag_drop = isset($handler_settings['target_bundles_drag_drop']) ? $handler_settings['target_bundles_drag_drop'] : [];
     // Sort target_bundles_drag_drop by weight if setting exists.
     array_multisort(array_column($target_bundles_drag_drop, 'weight'), SORT_ASC, $target_bundles_drag_drop);
+    $sorted_target_bundles = [];
     foreach ($target_bundles_drag_drop as $target_bundle_drag_drop => $paragraph_item) {
       if (in_array($target_bundle_drag_drop, $target_bundles)) {
         $sorted_target_bundles[] = $target_bundle_drag_drop;
       }
     }
+    // Sorting must never filter. target_bundles_drag_drop only holds the
+    // bundles that existed when the field settings were last saved, so a
+    // paragraph type added later carries no weight entry and would be dropped
+    // from the browser entirely - even though the field allows it. Append those
+    // behind the weighted ones, so the order is honoured without narrowing the
+    // set.
+    $sorted_target_bundles = array_merge($sorted_target_bundles, array_values(array_diff($target_bundles, $sorted_target_bundles)));
     // Use sorted target bundles list if it exists.
     $target_bundles = !empty($sorted_target_bundles) ? $sorted_target_bundles : $target_bundles;
 

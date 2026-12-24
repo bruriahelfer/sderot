@@ -3,12 +3,14 @@
 namespace Drupal\Tests\better_exposed_filters\FunctionalJavascript;
 
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the basic AJAX functionality of BEF exposed forms.
  *
  * @group better_exposed_filters
  */
+#[RunTestsInSeparateProcesses]
 class BetterExposedFiltersGeneralTest extends BetterExposedFiltersTestBase {
 
   /**

@@ -12,7 +12,7 @@
     - loop: The loop variable from the iterator that calls this template.
       Requires the loop.first and loop.last elements.
 #}
-{% set delta = (current_nesting_level - new_nesting_level) | abs %}
+{% set delta = (current_nesting_level - new_nesting_level)|abs %}
 {% if loop.first %}
   <ul>
 {% else %}

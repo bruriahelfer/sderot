@@ -14,7 +14,7 @@
   set classes = [
     'form-radios',
     is_nested ? 'bef-nested',
-    display_inline ? 'form--inline'
+    display_inline ? 'form--inline',
   ]
 %}
 <div{{ wrapper_attributes.addClass(classes) }}>
@@ -23,7 +23,7 @@
     {% set item = attribute(element, child) %}
     {% if is_nested %}
       {% set new_nesting_level = attribute(depth, child) %}
-      {% include '@better_exposed_filters/bef-nested-elements.html.twig' %}
+      {{ include('@better_exposed_filters/bef-nested-elements.html.twig') }}
       {% set current_nesting_level = new_nesting_level %}
     {% else %}
       {{ item }}

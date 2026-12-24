@@ -92,8 +92,7 @@ paragraphs_browser.paragraphs_browser_controller:
   requirements:
     _permission: 'access content'
   options:
+    _admin_route: true
     parameters:
-      field_config:
-        type: entity:field_config
       paragraphs_browser_type:
         type: entity:paragraphs_browser_type

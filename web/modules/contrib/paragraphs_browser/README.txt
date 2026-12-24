@@ -12,7 +12,7 @@ INTRODUCTION
 ------------
 
 Paragraphs Browser provides a form widget for the Paragraphs module. The
-widgetdisplays a browser within a modal where paragraph types are grouped by
+widget displays a browser within a modal where paragraph types are grouped by
 user defined categories, and provide optional description and image fields for
 the browser display. Multiple browser types can be defined and paragraph types
 may be grouped differently in each. An example implementation of a browser may

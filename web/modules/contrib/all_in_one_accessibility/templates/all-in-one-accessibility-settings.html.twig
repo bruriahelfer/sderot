@@ -1,0 +1,598 @@
+{#
+/**
+ * @file
+ * All in One Accessibility settings page.
+ *
+ * The page is read, filled and saved by the scripts of the
+ * all_in_one_accessibility/settings library; the element ids and names are
+ * the ones those scripts look for.
+ *
+ * Available variables:
+ * - icon_base: URL of the folder that holds the widget icons.
+ * - boot: JSON for js/core.js: website, admin name and email, route URLs.
+ *
+ * @ingroup themeable
+ */
+#}
+{% set default_color = '420083' %}
+{% set upgrade_url = 'https://ada.skynettechnologies.us/trial-subscription' %}
+{% set icon_type_count = 29 %}
+{# Accessibility figure of the header logo and the upgrade banner. #}
+{% set logo_path = 'M34.38,0A34.394,34.394,0,1,1,10.072,10.073,34.394,34.394,0,0,1,34.38,0Zm-.218,41.511-5,13.839a2.752,2.752,0,0,1-1.443,1.583A2.8,2.8,0,0,1,24,55.59a2.832,2.832,0,0,1-.1-2.149l3.491-9.667a14.235,14.235,0,0,0,.654-2.239,23.446,23.446,0,0,0,.3-2.361c.134-1.416.229-2.949.3-4.421s.125-2.9.163-4.08c.05-1.472-.346-1.567-1.527-1.846l-.25-.056-10.073-1.9a2.8,2.8,0,1,1,1.018-5.484L28.8,23.421c.431.039.85.09,1.293.14a32.187,32.187,0,0,0,4.017.3,45.275,45.275,0,0,0,5-.353c.5-.056.979-.118,1.455-.163l10.212-1.914a2.764,2.764,0,0,1,2.848,4.281v.034a2.8,2.8,0,0,1-1.8,1.169l-9.782,1.836c-.325.073-.615.125-.875.163-1.018.174-1.522.263-1.461,1.712.045,1.058.174,2.323.341,3.643.2,1.55.453,3.2.722,4.7a22.945,22.945,0,0,0,.559,2.546c.224.76.441,1.538.778,2.474l3.409,9.457a2.8,2.8,0,1,1-5.253,1.909l-5.02-13.814-.559-1.024-.559,1Zm.218-29.949a4.942,4.942,0,1,1-3.487,1.446,4.942,4.942,0,0,1,3.487-1.446ZM54.722,14.04a28.774,28.774,0,1,0,8.393,20.341A28.774,28.774,0,0,0,54.722,14.04Z' %}
+{# Widget positions as a 3 x 3 grid; the empty entry is the preview cell. #}
+{% set positions = [
+  {value: 'top_left', label: 'Top left'|t, gx: 0, gy: 0},
+  {value: 'top_center', label: 'Top center'|t, gx: 0.5, gy: 0},
+  {value: 'top_right', label: 'Top right'|t, gx: 1, gy: 0},
+  {value: 'middle_left', label: 'Middle left'|t, gx: 0, gy: 0.5},
+  {},
+  {value: 'middle_right', label: 'Middle right'|t, gx: 1, gy: 0.5},
+  {value: 'bottom_left', label: 'Bottom left'|t, gx: 0, gy: 1},
+  {value: 'bottom_center', label: 'Bottom center'|t, gx: 0.5, gy: 1},
+  {value: 'bottom_right', label: 'Bottom right'|t, gx: 1, gy: 1},
+] %}
+{# Icon sizes for desktop: API value, id, label, preview diameter in px. #}
+{% set icon_sizes = [
+  {value: 'aioa-big-icon', id: 'big', label: 'Big'|t, diameter: 84},
+  {value: 'aioa-medium-icon', id: 'medium', label: 'Medium'|t, diameter: 74},
+  {value: 'aioa-default-icon', id: 'default', label: 'Default'|t, diameter: 64},
+  {value: 'aioa-small-icon', id: 'small', label: 'Small'|t, diameter: 54},
+  {value: 'aioa-extra-small-icon', id: 'extra-small', label: 'Extra small'|t, diameter: 44},
+] %}
+{% set preset_colors = {
+  '420083': 'Purple (default)'|t,
+  '1D4ED8': 'Blue'|t,
+  '0E7490': 'Teal'|t,
+  '15803D': 'Green'|t,
+  'B91C1C': 'Red'|t,
+  'C2410C': 'Orange'|t,
+  'BE185D': 'Pink'|t,
+  '111827': 'Charcoal'|t,
+} %}
+{% set new_tab %}<span class="visually-hidden">{{ '(opens in a new tab)'|t }}</span>{% endset %}
+
+{# Free plan overlay for a paid tab: upgrade card over the blurred content. #}
+{% macro lock(id, modifier, upgrade_url, new_tab) %}
+  <div class="aioa-lock {{ modifier }}" hidden>
+    <div class="aioa-lock-card" role="group" aria-labelledby="{{ id }}-text">
+      <span class="aioa-lock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+      </span>
+      <p class="aioa-lock-text" id="{{ id }}-text">{{ 'Try a 10-day free trial to view all 90+ features.'|t }}</p>
+      <a href="{{ upgrade_url }}" data-upgrade-link target="_blank" rel="noopener" class="aioa-btn aioa-btn-primary">
+        {{ 'Upgrade to Paid Plan'|t }}
+        {{ new_tab }}
+      </a>
+    </div>
+  </div>
+{% endmacro %}
+
+{# Score card: the live one is filled by js/score.js, the sample one sits behind the free plan blur. #}
+{% macro score_card(sample) %}
+  {% set values = sample ? {
+    'status': 'Compliant'|t, 'score': 98,
+    'violations-pct': '86.36%', 'violations-count': '38 / 44',
+    'alt-pct': '0%', 'alt-count': '0 / 0',
+    'pages': '13', 'pages-count': '13 / 13',
+  } : {
+    'status': '', 'score': '',
+    'violations-pct': '', 'violations-count': '',
+    'alt-pct': '', 'alt-count': '',
+    'pages': '', 'pages-count': '',
+  } %}
+  {% set stats = [
+    ['violations-pct', 'violations-count', 'Violations Remediated'|t],
+    ['alt-pct', 'alt-count', 'Alt Text Remediated'|t],
+    ['pages', 'pages-count', 'Web Pages Scanned'|t],
+  ] %}
+  <section class="aioa-card aioa-score" data-level="compliant"{% if not sample %} id="score-card" aria-labelledby="score-title" hidden{% endif %}>
+    <div class="aioa-score-head">
+      <h2{% if not sample %} id="score-title"{% endif %}>{{ 'Accessibility Score'|t }}</h2>
+      <p class="aioa-score-status" data-field="status">{{ values.status }}</p>
+    </div>
+
+    <div class="aioa-score-body">
+      <div class="aioa-donut" style="--p:{{ values.score ?: 0 }}" role="img" aria-label="{{ 'Accessibility score @score%'|t({'@score': values.score ?: 0}) }}">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="aioa-donut-track" cx="60" cy="60" r="52" />
+          <circle class="aioa-donut-bar" cx="60" cy="60" r="52" pathLength="100" />
+        </svg>
+        <span class="aioa-donut-value" aria-hidden="true"><b data-field="score">{{ values.score }}</b><small>%</small></span>
+      </div>
+
+      <div class="aioa-score-stats">
+        {% for stat in stats %}
+          <div class="aioa-stat">
+            <p class="aioa-stat-value" data-field="{{ stat[0] }}">{{ values[stat[0]] }}</p>
+            <p class="aioa-stat-label">{{ stat[2] }}</p>
+            <p class="aioa-stat-count" data-field="{{ stat[1] }}">{{ values[stat[1]] }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if not sample %}
+      <p class="aioa-score-foot">
+        <span data-field="last-scan"></span>
+        <a data-field="report" href="#" target="_blank" rel="noopener" hidden>{{ 'Download PDF report'|t }}<span class="visually-hidden"> {{ '(opens in a new tab)'|t }}</span></a>
+      </p>
+    {% endif %}
+  </section>
+{% endmacro %}
+
+<div class="aioa-page">
+
+  <header class="aioa-header">
+    <div class="aioa-brand">
+      <svg class="aioa-logo" viewBox="0 0 81.296 81.296" aria-hidden="true" focusable="false">
+        <circle class="aioa-logo-circle" cx="40.648" cy="40.648" r="40.648" />
+        <path fill="#fff" transform="translate(6.249 6.244)" d="{{ logo_path }}" />
+      </svg>
+      <div>
+        <h2>All in One Accessibility<sup>&reg;</sup></h2>
+        <p>{{ 'Powered by Skynet Technologies'|t }}</p>
+      </div>
+    </div>
+
+    <button type="button" class="aioa-btn aioa-btn-icon aioa-theme-toggle" id="theme-toggle" aria-label="{{ 'Switch to dark mode'|t }}">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+    </button>
+  </header>
+
+  <div class="aioa-main">
+
+    {# Only one of #load, #error_block and #settings_block is visible at a time. #}
+    <div id="load" class="aioa-loading" role="status">
+      <span class="aioa-spinner" aria-hidden="true"></span>
+      <span>{{ 'Loading widget settings…'|t }}</span>
+    </div>
+
+    <section id="error_block" class="aioa-card aioa-error-card" hidden>
+      <h2 id="error-title">{{ "We couldn't load the widget settings"|t }}</h2>
+      <p id="error-message">{{ 'Please check the connection and try again.'|t }}</p>
+      <button type="button" class="aioa-btn aioa-btn-primary" id="retry-btn">{{ 'Try again'|t }}</button>
+    </section>
+
+    <div id="settings_block" hidden>
+
+      {# Free plan: upgrade banner. #}
+      <section id="free_plan_upgrade_block" class="aioa-upgrade" aria-labelledby="upgrade-title" hidden>
+        <svg class="aioa-upgrade-watermark" viewBox="0 0 69 69" fill="#fff" aria-hidden="true" focusable="false"><path d="{{ logo_path }}" /></svg>
+
+        <div class="aioa-upgrade-head">
+          <div class="aioa-upgrade-intro">
+            <p class="aioa-upgrade-tag"><i aria-hidden="true"></i>{{ 'Free plan active'|t }}</p>
+            <h2 id="upgrade-title">{{ 'With 24 Features'|t }}</h2>
+            <p>{% trans %}Upgrade to unlock <strong>90+ Premium Accessibility Features</strong> and make the website even more inclusive.{% endtrans %}</p>
+            <ul class="aioa-upgrade-points">
+              <li>{{ '190+ Supported languages'|t }}</li>
+              <li>{{ '12 Accessibility Profiles'|t }}</li>
+            </ul>
+          </div>
+          <div class="aioa-upgrade-cta">
+            <a href="{{ upgrade_url }}" data-upgrade-link target="_blank" rel="noopener" class="aioa-btn-white">
+              {{ 'Upgrade to Paid Plan'|t }}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              {{ new_tab }}
+            </a>
+            <small>{{ '10-day free trial · Cancel anytime'|t }}</small>
+          </div>
+        </div>
+
+        <p class="aioa-upgrade-note">
+          {% trans %}<b>NOTE:</b> Currently, All in One Accessibility is dedicated to enhancing accessibility specifically for websites and online stores.{% endtrans %}
+        </p>
+      </section>
+
+      {# Paid plan: notice with the Dashboard button. #}
+      <section id="paid_plan_block" class="aioa-notice" aria-labelledby="paid-title" hidden>
+        <div class="aioa-notice-body">
+          <p class="aioa-tag is-success">{{ 'Paid plan active'|t }}</p>
+          <h2 id="paid-title">{{ 'All pro features are unlocked'|t }}</h2>
+          <p>{{ 'Manage features, accessibility reports and widget analytics from the dashboard.'|t }}</p>
+        </div>
+        <div class="aioa-notice-action">
+          <button type="button" class="aioa-btn aioa-btn-primary" data-aioa-dashboard>
+            {{ 'Dashboard'|t }}
+            {{ new_tab }}
+          </button>
+        </div>
+      </section>
+
+      {# "Widget installed on <domain>" (text set by js/plan.js). #}
+      <p class="aioa-site">
+        <span class="aioa-site-dot" aria-hidden="true"></span>
+        <span id="site-text"></span>
+      </p>
+
+      {# Tabs, printed in the free plan order; js/tabs.js reorders them for a paid plan. #}
+      {% set tabs = [
+        ['appearance', 'Appearance Design'|t, false],
+        ['paid', 'Paid Features'|t, true],
+        ['score', 'Accessibility Score'|t, true],
+      ] %}
+      <div class="aioa-tabs" role="tablist" aria-label="{{ 'Settings'|t }}">
+        {% for tab in tabs %}
+          <button type="button" role="tab" class="aioa-tab" id="tab-{{ tab[0] }}" data-tab="{{ tab[0] }}" aria-controls="panel-{{ tab[0] }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" tabindex="{{ loop.first ? '0' : '-1' }}">
+            <span class="aioa-tab-label">{{ tab[1] }}</span>
+            {% if tab[2] %}
+              <span class="aioa-tab-lock" data-tab-lock hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                <span class="visually-hidden">{{ '(paid plan)'|t }}</span>
+              </span>
+            {% endif %}
+          </button>
+        {% endfor %}
+      </div>
+
+      <form id="widget-form" name="widget-form" class="aioa-form" novalidate>
+
+        {# Appearance Design #}
+        <div class="aioa-tabpanel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance" tabindex="0">
+          <div class="aioa-columns">
+
+            {# Widget color #}
+            <section class="aioa-card" aria-labelledby="color-title">
+              <div class="aioa-card-head">
+                <div>
+                  <h2 id="color-title">{{ 'Widget color'|t }}</h2>
+                  <p class="aioa-desc">{{ 'Pick a color or enter a hex code.'|t }}</p>
+                </div>
+                <div class="aioa-live" aria-hidden="true">
+                  <span class="aioa-live-icon"><img class="iconimg" src="{{ icon_base }}aioa-icon-type-1.svg" alt="" /></span>
+                  <span class="aioa-live-text">{% trans %}Live<br>preview{% endtrans %}</span>
+                </div>
+              </div>
+
+              <div class="aioa-color-row">
+                <input type="color" class="aioa-swatch" id="colorpicker" value="#{{ default_color }}" aria-label="{{ 'Open color picker'|t }}" />
+                <div class="aioa-affix aioa-hex" data-for="colorcode">
+                  <span class="aioa-affix-text" aria-hidden="true">#</span>
+                  <input type="text" name="colorcode" id="colorcode" value="{{ default_color }}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="{{ 'Hex color code'|t }}" aria-describedby="colorcode-hint colorcode-error" />
+                </div>
+                <button type="button" class="aioa-btn" id="color-reset">{{ 'Reset'|t }}</button>
+              </div>
+              <p class="aioa-hint" id="colorcode-hint">{{ 'For example: FF5733'|t }}</p>
+              <p class="aioa-error" id="colorcode-error" hidden>{{ 'Enter a valid hex color code, for example FF5733.'|t }}</p>
+
+              <div class="aioa-presets" role="group" aria-label="{{ 'Preset colors'|t }}">
+                {% for hex, name in preset_colors %}
+                  <button type="button" class="aioa-preset" style="--c:#{{ hex }}" data-color="{{ hex }}" aria-pressed="false" aria-label="{{ name }} #{{ hex }}" title="{{ name }}"></button>
+                {% endfor %}
+              </div>
+            </section>
+
+            {# Widget size: Regular Size (0) or Oversize (1), each with an outline of the open panel. #}
+            <section class="aioa-card" aria-labelledby="widget-size-title">
+              <h2 id="widget-size-title">{{ 'Widget size'|t }}</h2>
+              <p class="aioa-desc">{{ 'Size of the panel that opens on the website.'|t }}</p>
+
+              <fieldset class="aioa-fieldset">
+                <legend class="visually-hidden">{{ 'Select widget size'|t }}</legend>
+                <div class="aioa-size-options">
+                  <label class="aioa-choice aioa-size-choice" for="edit-widget-size-regularsize">
+                    <span class="aioa-panel is-regular" aria-hidden="true">
+                      <span class="aioa-panel-head"></span>
+                      <span class="aioa-panel-grid"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    </span>
+                    <span class="aioa-choice-text">
+                      <input type="radio" id="edit-widget-size-regularsize" name="widget_size" value="0" checked />
+                      {{ 'Regular Size'|t }}
+                    </span>
+                  </label>
+                  <label class="aioa-choice aioa-size-choice" for="edit-widget-size-oversize">
+                    <span class="aioa-panel is-over" aria-hidden="true">
+                      <span class="aioa-panel-head"></span>
+                      <span class="aioa-panel-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    </span>
+                    <span class="aioa-choice-text">
+                      <input type="radio" id="edit-widget-size-oversize" name="widget_size" value="1" aria-describedby="widget-size-note" />
+                      {{ 'Oversize'|t }}
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+              <p class="aioa-hint" id="widget-size-note">{{ 'Oversize only works on desktop view.'|t }}</p>
+            </section>
+          </div>
+
+          {# Widget position: preset grid, or exact offsets in pixels. #}
+          <section class="aioa-card" aria-labelledby="position-title">
+            <h2 id="position-title">{{ 'Widget position'|t }}</h2>
+            <p class="aioa-desc">{{ 'Where the accessibility icon appears on the website.'|t }}</p>
+
+            <label class="aioa-check">
+              <input type="checkbox" id="custom-position-switcher" aria-controls="custom-position-controls position_html" />
+              {{ 'Set an exact position in pixels'|t }}
+            </label>
+
+            <fieldset class="aioa-fieldset widget-position" id="position_html">
+              <legend class="visually-hidden">{{ 'Widget icon position'|t }}</legend>
+              <div class="aioa-pos-grid">
+                {% for pos in positions %}
+                  {% if pos.value is not defined %}
+                    <div class="aioa-pos-center" aria-hidden="true">
+                      <span class="aioa-mini-label">{{ 'Website'|t }}</span>
+                      <span class="aioa-mini-widget" id="mini-widget" style="--gx:1;--gy:1"><img class="iconimg" src="{{ icon_base }}aioa-icon-type-1.svg" alt="" /></span>
+                    </div>
+                  {% else %}
+                    {% set pos_id = 'edit-position-' ~ pos.value|replace({'_': '-'}) %}
+                    <div class="aioa-pos-option">
+                      <input type="radio" class="aioa-radio" id="{{ pos_id }}" name="position" value="{{ pos.value }}" data-gx="{{ pos.gx }}" data-gy="{{ pos.gy }}"{{ pos.value == 'bottom_right' ? ' checked' }} />
+                      <label for="{{ pos_id }}" class="aioa-pos-label">
+                        <span class="aioa-glyph" style="--gx:{{ pos.gx }};--gy:{{ pos.gy }}" aria-hidden="true"><i></i></span>
+                        {{ pos.label }}
+                      </label>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div class="aioa-subpanel custom-position-controls" id="custom-position-controls" hidden>
+              <div class="aioa-offset-row">
+                <label class="aioa-label" for="custom_position_x_value">{{ 'Horizontal'|t }}</label>
+                <div class="aioa-affix" data-for="custom_position_x_value">
+                  <input type="number" min="0" max="250" step="1" inputmode="numeric" id="custom_position_x_value" value="0" aria-describedby="pos-range-hint pos-error" />
+                  <span class="aioa-affix-text" aria-hidden="true">px</span>
+                </div>
+                <select class="aioa-select" id="custom_position_x_dir" aria-label="{{ 'Horizontal direction'|t }}">
+                  <option selected value="cust-pos-to-the-right">{{ 'To the right'|t }}</option>
+                  <option value="cust-pos-to-the-left">{{ 'To the left'|t }}</option>
+                </select>
+              </div>
+              <div class="aioa-offset-row">
+                <label class="aioa-label" for="custom_position_y_value">{{ 'Vertical'|t }}</label>
+                <div class="aioa-affix" data-for="custom_position_y_value">
+                  <input type="number" min="0" max="250" step="1" inputmode="numeric" id="custom_position_y_value" value="0" aria-describedby="pos-range-hint pos-error" />
+                  <span class="aioa-affix-text" aria-hidden="true">px</span>
+                </div>
+                <select class="aioa-select" id="custom_position_y_dir" aria-label="{{ 'Vertical direction'|t }}">
+                  <option selected value="cust-pos-to-the-lower">{{ 'To the bottom'|t }}</option>
+                  <option value="cust-pos-to-the-upper">{{ 'To the top'|t }}</option>
+                </select>
+              </div>
+              <p class="aioa-hint" id="pos-range-hint">{{ '0 - 250px are permitted values'|t }}</p>
+              <p class="aioa-error" id="pos-error" hidden></p>
+            </div>
+          </section>
+
+          {# Icon type #}
+          <section class="aioa-card" aria-labelledby="icon-type-title">
+            <h2 id="icon-type-title">{{ 'Icon type'|t }}</h2>
+            <p class="aioa-desc">{{ 'The icon visitors click to open the widget.'|t }}</p>
+
+            <fieldset class="aioa-fieldset">
+              <legend class="visually-hidden">{{ 'Select icon type'|t }}</legend>
+              <div class="aioa-icon-grid">
+                {% for i in 1..icon_type_count %}
+                  <div class="aioa-icon-option">
+                    <input type="radio" class="aioa-radio" id="edit-type-{{ i }}" name="aioa_icon_type" value="aioa-icon-type-{{ i }}"{{ i == 1 ? ' checked' }} />
+                    <label for="edit-type-{{ i }}" class="aioa-icon-label">
+                      <span class="aioa-icon"><img src="{{ icon_base }}aioa-icon-type-{{ i }}.svg" alt="" width="32" height="32" loading="lazy" /></span>
+                      <span class="visually-hidden">{{ 'Type @number'|t({'@number': i}) }}</span>
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+            </fieldset>
+          </section>
+
+          {# Icon size for desktop: preset sizes, or an exact size in pixels. #}
+          <section class="aioa-card" aria-labelledby="icon-size-title">
+            <h2 id="icon-size-title">{{ 'Icon size for desktop'|t }}</h2>
+            <p class="aioa-desc">{{ 'Pick a preset size or set an exact size in pixels.'|t }}</p>
+
+            <label class="aioa-check">
+              <input type="checkbox" id="custom-size-switcher" aria-controls="custom-size-controls select_icon_size" />
+              {{ 'Set an exact size in pixels'|t }}
+            </label>
+
+            <fieldset class="aioa-fieldset widget-icon" id="select_icon_size">
+              <legend class="visually-hidden">{{ 'Select icon size for desktop'|t }}</legend>
+              <div class="aioa-size-row">
+                {% for size in icon_sizes %}
+                  <div class="aioa-icon-option">
+                    <input type="radio" class="aioa-radio" id="edit-size-{{ size.id }}" name="aioa_icon_size" value="{{ size.value }}"{{ size.value == 'aioa-medium-icon' ? ' checked' }} />
+                    <label for="edit-size-{{ size.id }}" class="aioa-icon-label">
+                      <span class="aioa-icon" style="--d:{{ size.diameter }}px"><img src="{{ icon_base }}aioa-icon-type-1.svg" class="iconimg" alt="" /></span>
+                      <span class="aioa-icon-caption">{{ size.label }}</span>
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div class="aioa-subpanel custom-size-controls" id="custom-size-controls" hidden>
+              <label class="aioa-label" for="widget_icon_size_custom">{{ 'Exact icon size'|t }}</label>
+              <div class="aioa-affix aioa-size-input" data-for="widget_icon_size_custom">
+                <input type="number" id="widget_icon_size_custom" name="widget_icon_size_custom" min="20" max="150" step="1" inputmode="numeric" value="" aria-describedby="size-range-hint size-error" />
+                <span class="aioa-affix-text" aria-hidden="true">px</span>
+              </div>
+              <p class="aioa-hint" id="size-range-hint">{{ '20 - 150px are permitted values'|t }}</p>
+              <p class="aioa-error" id="size-error" hidden></p>
+            </div>
+          </section>
+        </div>
+
+        {# Paid Features: read, filled and checked by js/paid-features.js. #}
+        <div class="aioa-tabpanel" role="tabpanel" id="panel-paid" aria-labelledby="tab-paid" tabindex="0" hidden>
+          <div class="aioa-lockable">
+            <div class="aioa-lock-content aioa-stack">
+
+              {# Widget position for mobile #}
+              <section class="aioa-card" aria-labelledby="mobile-position-title">
+                <div class="aioa-switch-head">
+                  <input type="checkbox" role="switch" class="aioa-switch" id="is_mobile_position" name="is_mobile_position" value="1" aria-controls="mobile-position-body" />
+                  <h2 id="mobile-position-title"><label for="is_mobile_position">{{ 'Widget position for mobile'|t }}</label></h2>
+                </div>
+
+                <div id="mobile-position-body" hidden>
+                  <label class="aioa-check">
+                    <input type="checkbox" id="custom-position-mobile-switcher" aria-controls="mobile-custom mobile-preset" />
+                    {{ 'Set an exact position in pixels'|t }}
+                  </label>
+
+                  <fieldset class="aioa-fieldset widget-position" id="mobile-preset">
+                    <legend class="visually-hidden">{{ 'Widget icon position on mobile'|t }}</legend>
+                    <div class="aioa-pos-grid">
+                      {% for pos in positions %}
+                        {% if pos.value is not defined %}
+                          <div class="aioa-pos-center" aria-hidden="true">
+                            <span class="aioa-mini-label">{{ 'Mobile view'|t }}</span>
+                            <span class="aioa-mini-widget" id="mini-widget-mobile" style="--gx:1;--gy:1"><img class="iconimg" src="{{ icon_base }}aioa-icon-type-1.svg" alt="" /></span>
+                          </div>
+                        {% else %}
+                          {% set pos_id = 'mobile-position-' ~ pos.value|replace({'_': '-'}) %}
+                          <div class="aioa-pos-option">
+                            <input type="radio" class="aioa-radio" id="{{ pos_id }}" name="position_mobile" value="{{ pos.value }}" data-gx="{{ pos.gx }}" data-gy="{{ pos.gy }}"{{ pos.value == 'bottom_right' ? ' checked' }} />
+                            <label for="{{ pos_id }}" class="aioa-pos-label">
+                              <span class="aioa-glyph is-phone" style="--gx:{{ pos.gx }};--gy:{{ pos.gy }}" aria-hidden="true"><i></i></span>
+                              {{ pos.label }}
+                            </label>
+                          </div>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  </fieldset>
+
+                  <div class="aioa-subpanel" id="mobile-custom" hidden>
+                    <div class="aioa-offset-row">
+                      <label class="aioa-label" for="mobile_x_value">{{ 'Horizontal'|t }}</label>
+                      <div class="aioa-affix" data-for="mobile_x_value">
+                        <input type="number" min="0" max="250" step="1" inputmode="numeric" id="mobile_x_value" value="0" aria-describedby="mobile-range-hint mobile-pos-error" />
+                        <span class="aioa-affix-text" aria-hidden="true">px</span>
+                      </div>
+                      <select class="aioa-select" id="mobile_x_dir" aria-label="{{ 'Horizontal direction (mobile)'|t }}">
+                        <option value="left">{{ 'To the left'|t }}</option>
+                        <option value="right" selected>{{ 'To the right'|t }}</option>
+                        <option value="center">{{ 'Center'|t }}</option>
+                      </select>
+                    </div>
+                    <div class="aioa-offset-row">
+                      <label class="aioa-label" for="mobile_y_value">{{ 'Vertical'|t }}</label>
+                      <div class="aioa-affix" data-for="mobile_y_value">
+                        <input type="number" min="0" max="250" step="1" inputmode="numeric" id="mobile_y_value" value="0" aria-describedby="mobile-range-hint mobile-pos-error" />
+                        <span class="aioa-affix-text" aria-hidden="true">px</span>
+                      </div>
+                      <select class="aioa-select" id="mobile_y_dir" aria-label="{{ 'Vertical direction (mobile)'|t }}">
+                        <option value="top">{{ 'To the top'|t }}</option>
+                        <option value="bottom" selected>{{ 'To the bottom'|t }}</option>
+                      </select>
+                    </div>
+                    <p class="aioa-hint" id="mobile-range-hint">{{ '0 - 250px are permitted values'|t }}</p>
+                    <p class="aioa-error" id="mobile-pos-error" hidden></p>
+                  </div>
+                </div>
+              </section>
+
+              {# Custom links shown in the widget: empty, or a full http(s) link. #}
+              {% set links = [
+                {
+                  name: 'statement_link',
+                  title: 'Enter custom accessibility statement link'|t,
+                  placeholder: 'https://www.yourwebsite.com/accessibility-statement',
+                  icon: 'list',
+                },
+                {
+                  name: 'report_problem_link',
+                  title: 'Enter custom report a problem link'|t,
+                  placeholder: 'https://www.yourwebsite.com/report-a-problem',
+                  icon: 'alert',
+                },
+              ] %}
+              {% for link in links %}
+                <section class="aioa-card" aria-labelledby="{{ link.name }}-title">
+                  <h2 class="aioa-feature-title" id="{{ link.name }}-title">
+                    <span class="aioa-feature-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        {% if link.icon == 'list' %}
+                          <path d="M9 7h8M9 12h8M9 17h8" /><circle cx="5.5" cy="7" r=".6" fill="currentColor" /><circle cx="5.5" cy="12" r=".6" fill="currentColor" /><circle cx="5.5" cy="17" r=".6" fill="currentColor" />
+                        {% else %}
+                          <path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17v.5" />
+                        {% endif %}
+                      </svg>
+                    </span>
+                    <label for="{{ link.name }}">{{ link.title }}</label>
+                  </h2>
+                  <div class="aioa-affix aioa-link-input" data-for="{{ link.name }}">
+                    <span class="aioa-affix-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+                    </span>
+                    <input type="url" id="{{ link.name }}" name="{{ link.name }}" inputmode="url" autocomplete="off" spellcheck="false" placeholder="{{ link.placeholder }}" aria-describedby="{{ link.name }}-error" />
+                  </div>
+                  <p class="aioa-error" id="{{ link.name }}-error" hidden></p>
+                </section>
+              {% endfor %}
+
+              {# Widget behavior switches, sent as 1 / 0. #}
+              <div class="aioa-pair">
+                <label class="aioa-card aioa-toggle-card" for="widget_leave_page">
+                  <input type="checkbox" role="switch" class="aioa-switch" id="widget_leave_page" name="widget_leave_page" value="1" />
+                  <span>{{ 'Enable External Link Navigation On Widget'|t }}</span>
+                </label>
+                <label class="aioa-card aioa-toggle-card" for="is_sound_disabled">
+                  <input type="checkbox" role="switch" class="aioa-switch" id="is_sound_disabled" name="is_sound_disabled" value="1" />
+                  <span>{{ 'Disable Open Close sound on Widget'|t }}</span>
+                </label>
+              </div>
+            </div>
+            {{ _self.lock('paid-lock', '', upgrade_url, new_tab) }}
+          </div>
+        </div>
+
+        {# Accessibility Score (js/score.js). #}
+        <div class="aioa-tabpanel" role="tabpanel" id="panel-score" aria-labelledby="tab-score" tabindex="0" hidden>
+          <div class="aioa-lockable">
+
+            {# Free plan: example card behind the blur. #}
+            <div class="aioa-lock-content" id="score-sample" aria-hidden="true" hidden>
+              {{ _self.score_card(true) }}
+            </div>
+
+            {# Paid plan #}
+            <div id="score-live">
+              <div class="aioa-loading aioa-card" id="score-loading" role="status" hidden>
+                <span class="aioa-spinner" aria-hidden="true"></span>
+                <span>{{ 'Loading accessibility score…'|t }}</span>
+              </div>
+
+              <section class="aioa-card aioa-error-card" id="score-error" hidden>
+                <h2>{{ "We couldn't load the accessibility score"|t }}</h2>
+                <p id="score-error-text">{{ 'Please check the connection and try again.'|t }}</p>
+                <button type="button" class="aioa-btn aioa-btn-primary" id="score-retry">{{ 'Try again'|t }}</button>
+              </section>
+
+              <section class="aioa-card aioa-error-card" id="score-empty" hidden>
+                <h2>{{ 'Scanning in progress'|t }}</h2>
+                <p>{{ 'Website scanning is in progress. It may take a few days, depending on the number of web pages and other factors. Once it is complete, the system will send a confirmation to the registered email.'|t }}</p>
+              </section>
+
+              {{ _self.score_card(false) }}
+            </div>
+
+            {{ _self.lock('score-lock', 'is-center', upgrade_url, new_tab) }}
+          </div>
+        </div>
+
+        {# Save bar: Appearance Design, and Paid Features on a paid plan. #}
+        <div id="save-area">
+          <div class="aioa-savebar" id="savebar">
+            <p class="aioa-save-state"><i aria-hidden="true"></i><span id="save-state-text">{{ 'All changes saved'|t }}</span></p>
+            <button type="button" id="submit" class="aioa-btn aioa-btn-primary">{{ 'Save Changes'|t }}</button>
+          </div>
+          <p class="aioa-after-note">{{ "It may take a few seconds for changes to appear on the website. If you don't see them, clear the browser cache or check in a private window."|t }}</p>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  {# Toast notifications (js/ui.js). #}
+  <div class="aioa-toasts" id="toasts" aria-live="polite"></div>
+
+  {# Boot data for the scripts. #}
+  <script id="aioa-boot" type="application/json">{{ boot }}</script>
+
+</div>

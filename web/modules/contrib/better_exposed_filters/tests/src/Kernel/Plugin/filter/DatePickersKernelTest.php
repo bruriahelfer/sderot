@@ -9,6 +9,7 @@ use Drupal\Tests\better_exposed_filters\Kernel\BetterExposedFiltersKernelTestBas
 use Drupal\views\Plugin\views\filter\FilterPluginBase;
 use Drupal\views\ViewExecutable;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the DatePickers filter widget.
@@ -17,6 +18,7 @@ use Drupal\views\Views;
  *
  * @see \Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\DatePickers
  */
+#[RunTestsInSeparateProcesses]
 class DatePickersKernelTest extends BetterExposedFiltersKernelTestBase {
 
   /**

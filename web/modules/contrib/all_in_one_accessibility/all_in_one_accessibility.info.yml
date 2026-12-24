@@ -5,7 +5,7 @@ type: module
 #core: 8.x
 core_version_requirement: ^8 || ^9 || ^10 || ^11 || ^12
 configure: all_in_one_accessibility.admin.allinoneaccessiblity
-# Information added by Drupal.org packaging script on 2026-06-30
-version: '1.5.19'
+# Information added by Drupal.org packaging script on 2026-11-24
+version: '1.5.20'
 project: 'all_in_one_accessibility'
-datestamp: 1782811177
+datestamp: 1795520798

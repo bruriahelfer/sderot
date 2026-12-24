@@ -7,12 +7,14 @@ namespace Drupal\Tests\better_exposed_filters\Functional;
 use Drupal\Tests\better_exposed_filters\Traits\BetterExposedFiltersTrait;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the per-filter "Do not reset" option.
  *
  * @group better_exposed_filters
  */
+#[RunTestsInSeparateProcesses]
 class ResetSkipFieldsTest extends BrowserTestBase {
   use BetterExposedFiltersTrait;
 

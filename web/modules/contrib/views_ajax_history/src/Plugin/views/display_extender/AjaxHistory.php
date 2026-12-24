@@ -2,8 +2,10 @@
 
 namespace Drupal\views_ajax_history\Plugin\views\display_extender;
 
-use Drupal\views\Plugin\views\display_extender\DisplayExtenderPluginBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\views\Attribute\ViewsDisplayExtender;
+use Drupal\views\Plugin\views\display_extender\DisplayExtenderPluginBase;
 
 /**
  * Ajax history display extender plugin.
@@ -16,7 +18,16 @@ use Drupal\Core\Form\FormStateInterface;
  *   help = @Translation("Enable the AJAX history feature for the current view."),
  *   no_ui = FALSE,
  * )
+ *
+ * The annotation is kept for Drupal 10.2 and earlier, which do not support
+ * the attribute.
  */
+#[ViewsDisplayExtender(
+  id: 'ajax_history',
+  title: new TranslatableMarkup('AJAX history'),
+  help: new TranslatableMarkup('Enable the AJAX history feature for the current view.'),
+  no_ui: FALSE,
+)]
 class AjaxHistory extends DisplayExtenderPluginBase {
 
   /**
@@ -26,10 +37,10 @@ class AjaxHistory extends DisplayExtenderPluginBase {
     if ($form_state->get('section') == 'use_ajax') {
       // Add opportunity to enable view ajax history handler for this view.
       $form['enable_history'] = [
-        '#title' => $this->t('AJAX history'),
+        '#title' => $this->t('Record interactions into AJAX history'),
         '#type' => 'checkbox',
-        '#description' => $this->t('Enable Views AJAX history.'),
-        '#default_value' => isset($this->options['enable_history']) ? $this->options['enable_history'] : 0,
+        '#description' => $this->t('Add a browser history entry for each filter or pager change, so the URL can be bookmarked and the back button restores previous results.'),
+        '#default_value' => $this->options['enable_history'] ?? 0,
         '#states' => [
           'visible' => [
             ':input[name="use_ajax"]' => ['checked' => TRUE],

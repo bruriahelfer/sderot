@@ -16,18 +16,23 @@ function better_exposed_filters_theme($existing, $type, $theme, $path): array {
   return [
     'bef_checkboxes' => [
       'render element' => 'element',
+      'initial preprocess' => 'template_preprocess_bef_checkboxes',
     ],
     'bef_radios' => [
       'render element' => 'element',
+      'initial preprocess' => 'template_preprocess_bef_radios',
     ],
     'bef_links' => [
       'render element' => 'element',
+      'initial preprocess' => 'template_preprocess_bef_links',
     ],
     'bef_hidden' => [
       'render element' => 'element',
+      'initial preprocess' => 'template_preprocess_bef_hidden',
     ],
     'bef_number' => [
       'render element' => 'element',
+      'initial preprocess' => 'template_preprocess_bef_number',
     ],
   ];
 }
@@ -189,7 +194,7 @@ function template_preprocess_bef_hidden(array &$variables): void {
 
   // This theme function is only used for multi-select elements.
   $variables['is_multiple'] = TRUE;
-  $variables['selected'] = empty($element['#value']) ? $element['#default_value'] : $element['#value'];
+  $variables['selected'] = empty($element['#value']) ? ($element['#default_value'] ?? []) : $element['#value'];
   $variables['hidden_elements'] = [];
   foreach ($element['#options'] as $value => $label) {
     $variables['hidden_elements'][$value] = [

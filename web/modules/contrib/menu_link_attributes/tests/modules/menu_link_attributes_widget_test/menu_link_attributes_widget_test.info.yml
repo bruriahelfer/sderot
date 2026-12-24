@@ -1,0 +1,12 @@
+name: 'Menu Link Attributes widget test'
+type: module
+description: 'Provides a link widget with its own attribute fields.'
+package: Testing
+dependencies:
+  - drupal:link
+  - drupal:menu_link_content
+
+# Information added by Drupal.org packaging script on 2026-12-22
+version: '8.x-1.14'
+project: 'menu_link_attributes'
+datestamp: 1797948981

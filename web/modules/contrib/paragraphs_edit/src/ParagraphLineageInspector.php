@@ -83,7 +83,7 @@ class ParagraphLineageInspector {
       $parent_field = $this->getParentField($paragraph);
     }
 
-    return $this->findParentFieldItem($paragraph, $parent_field);
+    return $parent_field ? $this->findParentFieldItem($paragraph, $parent_field) : NULL;
   }
 
   /**

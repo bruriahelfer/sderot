@@ -67,6 +67,8 @@ class BrowserTypeForm extends EntityForm {
     }
 
     $form_state->setRedirect('entity.paragraphs_browser_type.collection');
+
+    return $status;
   }
 
   /**

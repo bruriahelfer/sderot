@@ -1,7 +1,15 @@
 all_in_one_accessibility.admin.allinoneaccessiblity:
   path: '/admin/config/development/all-in-one-accessibility/ada_compliance'
   defaults:
-    _form: '\Drupal\all_in_one_accessibility\Form\UseridForm'
+    _controller: '\Drupal\all_in_one_accessibility\Controller\SettingsController::page'
     _title: 'All in One Accessibility® Settings'
+  requirements:
+    _permission: 'all_in_one_accessibility_settings'
+
+all_in_one_accessibility.admin.route:
+  path: '/admin/config/development/all-in-one-accessibility/route/{token}'
+  defaults:
+    _controller: '\Drupal\all_in_one_accessibility\Controller\SettingsController::route'
+  methods: [POST]
   requirements:
     _permission: 'all_in_one_accessibility_settings'

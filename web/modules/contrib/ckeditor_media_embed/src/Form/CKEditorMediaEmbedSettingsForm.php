@@ -22,13 +22,6 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class CKEditorMediaEmbedSettingsForm extends ConfigFormBase {
 
   /**
-   * The typed interface handler.
-   *
-   * @var Drupal\Core\Config\TypedConfigManagerInterface;
-   */
-  protected $typed_config_manager;
-
-  /**
    * The module handler.
    *
    * @var \Drupal\Core\Extension\ModuleHandlerInterface
@@ -107,7 +100,7 @@ class CKEditorMediaEmbedSettingsForm extends ConfigFormBase {
 
     $version = AssetManager::getCKEditorVersion($this->libraryDiscovery, $this->configFactory);
     if (!AssetManager::pluginsAreInstalled($version)) {
-      $this->messenger()->addWarning(_ckeditor_media_embed_get_install_instructions());
+      $this->messenger()->addWarning(AssetManager::getInstallInstructions());
       return [];
     }
 

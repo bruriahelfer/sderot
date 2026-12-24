@@ -4,7 +4,7 @@ namespace Drupal\paragraphs_edit\Form;
 
 use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Language\LanguageInterface;
+use Drupal\Core\Url;
 use Drupal\paragraphs_edit\ParagraphFormHelperTrait;
 
 /**
@@ -12,38 +12,6 @@ use Drupal\paragraphs_edit\ParagraphFormHelperTrait;
  */
 class ParagraphEditForm extends ContentEntityForm {
   use ParagraphFormHelperTrait;
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function init(FormStateInterface $form_state) {
-    if ($this->entity->isTranslatable()) {
-      $langcode = \Drupal::languageManager()->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId();
-      $form_state->set('langcode', $langcode);
-
-      if (!$this->entity->hasTranslation($langcode)) {
-        $manager = \Drupal::service('content_translation.manager');
-
-        $translation_source = $this->entity;
-
-        $host = $this->entity->getParentEntity();
-        $host_source_langcode = $host->language()->getId();
-        if ($host->hasTranslation($langcode)) {
-          $host = $host->getTranslation($langcode);
-          $host_source_langcode = $manager->getTranslationMetadata($host)->getSource();
-        }
-
-        if ($this->entity->hasTranslation($host_source_langcode)) {
-          $translation_source = $this->entity->getTranslation($host_source_langcode);
-        }
-
-        $this->entity = $this->entity->addTranslation($langcode, $translation_source->toArray());
-        $manager->getTranslationMetadata($this->entity)->setSource($translation_source->language()->getId());
-      }
-    }
-
-    parent::init($form_state);
-  }
 
   /**
    * {@inheritdoc}
@@ -68,6 +36,31 @@ class ParagraphEditForm extends ContentEntityForm {
     else {
       return $this->entity->save();
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function actions(array $form, FormStateInterface $form_state): array {
+    $actions = parent::actions($form, $form_state);
+
+    $destination = $this->getRequest()->query->get('destination');
+
+    if ($destination) {
+      $cancel_url = Url::fromUserInput($destination);
+    }
+    else {
+      $cancel_url = $this->rootParent->toUrl();
+    }
+
+    $actions['cancel'] = [
+      '#type' => 'link',
+      '#title' => $this->t('Cancel'),
+      '#attributes' => ['class' => ['button', 'dialog-cancel']],
+      '#url' => $cancel_url,
+    ];
+
+    return $actions;
   }
 
 }

@@ -138,10 +138,17 @@ class CacheAttributeListener implements EventSubscriberInterface
                 return \array_key_exists($key, $this->headerBag->cacheControl);
             }
         };
+        // Checked before the attributes are applied, since setSharedMaxAge() makes the response public
+        $hasPublicOrPrivateCacheControlDirective = $hasCacheControlDirective('public') || $hasCacheControlDirective('private');
 
         foreach (array_reverse($attributes) as $cache) {
             if (null !== $cache->smaxage && !$hasCacheControlDirective('s-maxage')) {
-                $response->setSharedMaxAge($this->toSeconds($cache->smaxage));
+                // setSharedMaxAge() would make public a response that the controller made private
+                if ($hasCacheControlDirective('private')) {
+                    $response->headers->addCacheControlDirective('s-maxage', (string) $this->toSeconds($cache->smaxage));
+                } else {
+                    $response->setSharedMaxAge($this->toSeconds($cache->smaxage));
+                }
             }
 
             if ($cache->mustRevalidate) {
@@ -173,8 +180,6 @@ class CacheAttributeListener implements EventSubscriberInterface
             }
         }
 
-        $hasPublicOrPrivateCacheControlDirective = $hasCacheControlDirective('public') || $hasCacheControlDirective('private');
-
         foreach ($attributes as $cache) {
             if (true === $cache->public && !$hasPublicOrPrivateCacheControlDirective) {
                 $response->setPublic();
@@ -205,7 +210,9 @@ class CacheAttributeListener implements EventSubscriberInterface
     {
         if (!is_numeric($time)) {
             $now = time();
-            $time = strtotime($time, $now) - $now;
+            $then = strtotime($time, $now);
+            // ignore daylight saving time changes, so that "1 day" is always 86400 seconds
+            $time = $then - $now + idate('Z', $then) - idate('Z', $now);
         }
 
         return $time;

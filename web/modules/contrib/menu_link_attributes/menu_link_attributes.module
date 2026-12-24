@@ -9,6 +9,7 @@ use Drupal\Component\Utility\NestedArray;
 use Drupal\Component\Utility\Unicode;
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Url;
 use Drupal\link\AttributeXss;
 use Drupal\menu_link_content\MenuLinkContentInterface;
@@ -26,7 +27,14 @@ function menu_link_attributes_form_menu_link_content_form_alter(array &$form, Fo
 
   $menu_link_options = $menu_link->link ? $menu_link->link->first()->options : [];
 
+  // The link widget may have its own fields for link attributes, e.g. the ones
+  // of the Link Attributes module. Leave these attributes to the widget.
+  $widget_attributes = menu_link_attributes_get_widget_attributes($form);
+
   if (!$account->hasPermission('use menu link attributes')) {
+    if ($widget_attributes && !empty($menu_link_options['attributes'])) {
+      $menu_link_options['attributes'] = array_diff_key($menu_link_options['attributes'], array_flip($widget_attributes));
+    }
     $form_state->set('menu_link_options', $menu_link_options);
     return;
   }
@@ -35,9 +43,15 @@ function menu_link_attributes_form_menu_link_content_form_alter(array &$form, Fo
     return;
   }
 
+  // Show the attributes directly below the link field. Use a fraction, as other
+  // fields may already have the next integer weight, e.g. "Enabled".
+  if (isset($form['link']['#weight'])) {
+    $form['options']['#weight'] = $form['link']['#weight'] + 0.001;
+  }
+
   $form['options']['attributes'] = [
     '#type' => 'details',
-    '#title' => t('Attributes'),
+    '#title' => t('Menu link attributes'),
     '#weight' => -3,
     '#tree' => TRUE,
   ];
@@ -53,7 +67,8 @@ function menu_link_attributes_form_menu_link_content_form_alter(array &$form, Fo
 
   $config_path = Url::fromRoute('menu_link_attributes.config')->toString();
   $referrer = \Drupal::request()->headers->get('referer');
-  $referrer_path = $referrer ? parse_url($referrer)['path'] : '';
+  // A referrer without a path, e.g. only the origin, has no path component.
+  $referrer_path = $referrer ? (string) parse_url($referrer, PHP_URL_PATH) : '';
 
   $coming_from_config = $config_path == $referrer_path;
 
@@ -87,6 +102,11 @@ function menu_link_attributes_form_menu_link_content_form_alter(array &$form, Fo
     if ($is_container_attribute) {
       $attributes_key = 'container_attributes';
       $attribute_formatted = preg_replace('/^container_/', '', $attribute);
+    }
+
+    // Don't offer link attributes twice.
+    if (!$is_container_attribute && in_array($attribute, $widget_attributes, TRUE)) {
+      continue;
     }
 
     // Never offer attributes that could inject markup or scripts.
@@ -143,6 +163,25 @@ function menu_link_attributes_form_menu_link_content_form_alter(array &$form, Fo
       $autofocus = TRUE;
     }
   }
+
+  // Hide the section if the link widget provides all configured attributes.
+  if ($widget_attributes && $attributes && !Element::children($form['options']['attributes'])) {
+    $form['options']['attributes']['#access'] = FALSE;
+  }
+}
+
+/**
+ * Returns the link attributes the link widget of a menu link form provides.
+ *
+ * @param array $form
+ *   The menu link form.
+ *
+ * @return string[]
+ *   The names of the attributes.
+ */
+function menu_link_attributes_get_widget_attributes(array $form) {
+  $elements = $form['link']['widget'][0]['options']['attributes'] ?? [];
+  return is_array($elements) ? array_map('strval', Element::children($elements)) : [];
 }
 
 /**
@@ -157,7 +196,8 @@ function menu_link_attributes_menu_link_content_form_entity_builder($entity_type
     $menu_link_options = $form_state->get('menu_link_options') ?: [];
   }
   elseif ($menu_link->isDefaultTranslation() || !$menu_link->isDefaultTranslationAffectedOnly()) {
-    $menu_link_attributes = ['attributes' => $form_state->getValue('attributes')];
+    // There are no values if the link widget provides all attributes.
+    $menu_link_attributes = ['attributes' => $form_state->getValue('attributes') ?: []];
 
     foreach ($menu_link_attributes['attributes'] as $attribute_name => &$attribute_value) {
       // Make "class" attributes an array.
@@ -214,7 +254,10 @@ function menu_link_attributes_menu_link_content_form_entity_builder($entity_type
       if ($language->getId() != $menu_link->language()->getId()) {
         // Merge with existing translation options:
         $existing_translation_options = $menu_link->getTranslation($language->getId())->link->first()->options;
-        $menu_link->getTranslation($language->getId())->link->first()->options = NestedArray::mergeDeepArray([$existing_translation_options, $menu_link_options], TRUE);
+        $menu_link->getTranslation($language->getId())->link->first()->options = NestedArray::mergeDeepArray([
+          $existing_translation_options,
+          $menu_link_options,
+        ], TRUE);
       }
     }
   }
@@ -231,7 +274,7 @@ function menu_link_attributes_menu_link_content_form_entity_builder($entity_type
  */
 function menu_link_attributes_is_container_attribute($attribute_name) {
   $attributes = \Drupal::config('menu_link_attributes.config')->get('attributes') ?: [];
-  $info = $attributes[$attribute_name];
+  $info = $attributes[$attribute_name] ?? [];
   $possible_container_attribute = strpos($attribute_name, 'container_') === 0;
   $disabled_container = isset($info['container']) && !$info['container'];
   $possible_container_attribute = $possible_container_attribute && !$disabled_container;
@@ -298,7 +341,8 @@ function menu_link_attributes_is_allowed_attribute_name($attribute_name) {
  * Replaces underscores in an attribute name with hyphens.
  *
  * Used to migrate attribute names that are not allowed because of
- * underscores, see https://git.drupalcode.org/project/menu_link_attributes/-/issues/3590636.
+ * underscores, see
+ * https://git.drupalcode.org/project/menu_link_attributes/-/issues/3590636.
  *
  * @param string $attribute
  *   The attribute name, optionally with the "container_" prefix, which is

@@ -7,6 +7,7 @@ namespace Drupal\Tests\better_exposed_filters\Kernel\Plugin\filter;
 use Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\Hidden;
 use Drupal\Tests\better_exposed_filters\Kernel\BetterExposedFiltersKernelTestBase;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the Hidden filter widget.
@@ -15,6 +16,7 @@ use Drupal\views\Views;
  *
  * @see \Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\Hidden
  */
+#[RunTestsInSeparateProcesses]
 class HiddenFilterWidgetKernelTest extends BetterExposedFiltersKernelTestBase {
 
   /**

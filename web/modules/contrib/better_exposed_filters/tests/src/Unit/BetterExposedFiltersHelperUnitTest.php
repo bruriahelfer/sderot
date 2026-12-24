@@ -8,6 +8,7 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Tests\UnitTestCase;
 use Drupal\better_exposed_filters\BetterExposedFiltersHelper;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the helper functions for better exposed filters.
@@ -16,6 +17,7 @@ use Drupal\better_exposed_filters\BetterExposedFiltersHelper;
  *
  * @group better_exposed_filters
  */
+#[RunTestsInSeparateProcesses]
 class BetterExposedFiltersHelperUnitTest extends UnitTestCase {
 
   use StringTranslationTrait;
@@ -256,30 +258,34 @@ class BetterExposedFiltersHelperUnitTest extends UnitTestCase {
 
     // Replace a single item, with change in order.
     $data[] = [
-     [
-       (object) ['option' => [123 => 'term1']],
-       (object) ['option' => [456 => 'term2']],
-       (object) ['option' => [789 => 'term3']],
-     ], "term2|Two",
-     [
-       (object) ['option' => [456 => 'Two']],
-       (object) ['option' => [123 => 'term1']],
-       (object) ['option' => [789 => 'term3']],
-     ], TRUE,
+      [
+        (object) ['option' => [123 => 'term1']],
+        (object) ['option' => [456 => 'term2']],
+        (object) ['option' => [789 => 'term3']],
+      ],
+      "term2|Two",
+      [
+        (object) ['option' => [456 => 'Two']],
+        (object) ['option' => [123 => 'term1']],
+        (object) ['option' => [789 => 'term3']],
+      ],
+      TRUE,
     ];
 
     // Replace all items, with change in order.
     $data[] = [
-     [
-       (object) ['option' => [123 => 'term1']],
-       (object) ['option' => [456 => 'term2']],
-       (object) ['option' => [789 => 'term3']],
-     ], "term2|Two\nterm3|Three\nterm1|One",
-     [
-       (object) ['option' => [456 => 'Two']],
-       (object) ['option' => [789 => 'Three']],
-       (object) ['option' => [123 => 'One']],
-     ], TRUE,
+      [
+        (object) ['option' => [123 => 'term1']],
+        (object) ['option' => [456 => 'term2']],
+        (object) ['option' => [789 => 'term3']],
+      ],
+      "term2|Two\nterm3|Three\nterm1|One",
+      [
+        (object) ['option' => [456 => 'Two']],
+        (object) ['option' => [789 => 'Three']],
+        (object) ['option' => [123 => 'One']],
+      ],
+      TRUE,
     ];
 
     return $data;

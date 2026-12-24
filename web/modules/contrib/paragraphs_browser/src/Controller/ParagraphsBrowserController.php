@@ -5,6 +5,8 @@ namespace Drupal\paragraphs_browser\Controller;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\OpenModalDialogCommand;
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Class EntityBrowserController.
@@ -12,8 +14,25 @@ use Drupal\Core\Controller\ControllerBase;
  * @package Drupal\paragraphs_browser\Controller
  */
 class ParagraphsBrowserController extends ControllerBase {
+
+  /**
+   * The entity display repository.
+   */
+  protected EntityDisplayRepositoryInterface $entityDisplayRepository;
+
   private $modal_height;
   private $modal_width;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    $instance = parent::create($container);
+
+    $instance->entityDisplayRepository = $container->get('entity_display.repository');
+
+    return $instance;
+  }
 
   /**
    * Route callback that returns the Paragraphs Browser form within a modal.
@@ -24,7 +43,7 @@ class ParagraphsBrowserController extends ControllerBase {
   public function paragraphsBrowserSelect($field_config, $paragraphs_browser_type, $uuid) {
     $this->setModalHeightAndWidth($field_config);
 
-    $form = \Drupal::formBuilder()->getForm('Drupal\paragraphs_browser\Form\ParagraphsBrowserForm', $field_config, $paragraphs_browser_type, $uuid);
+    $form = $this->formBuilder()->getForm('Drupal\paragraphs_browser\Form\ParagraphsBrowserForm', $field_config, $paragraphs_browser_type, $uuid);
 
     $form['#attached']['library'][] = 'paragraphs_browser/modal';
     $title = $this->t('Browse');
@@ -37,11 +56,9 @@ class ParagraphsBrowserController extends ControllerBase {
    * @param $field_config
    */
   private function setModalHeightAndWidth($field_config) {
-    $field_name  = $field_config->getName();
-    $entity_type = $field_config->getTargetEntityTypeId();
-    $bundle      = $field_config->getTargetBundle();
+    [$entity_type, $bundle, $field_name] = explode('.', $field_config);
 
-    $settings = \Drupal::service('entity_display.repository')->getFormDisplay($entity_type, $bundle, 'default');
+    $settings = $this->entityDisplayRepository->getFormDisplay($entity_type, $bundle, 'default');
 
     $modal_height = !empty($settings->getComponent($field_name)) ? $settings->getComponent($field_name)['settings']['modal_height'] : '';
     $modal_width = !empty($settings->getComponent($field_name)) ? $settings->getComponent($field_name)['settings']['modal_width'] : '';

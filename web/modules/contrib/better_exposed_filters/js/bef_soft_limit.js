@@ -28,7 +28,10 @@
     var filter_selector = filter_id.replace(/_/g, '-');
     var zero_based_limit = (settings.limit - 1);
     // Use exact match to avoid matching filters with similar name prefixes.
-    var bef_list = $('[data-drupal-selector="edit-' + filter_selector + '"] ' + settings.list_selector);
+    var bef_list = $(
+      '[data-drupal-selector="edit-' + filter_selector + '"] ' + settings.list_selector +
+      ', [data-drupal-selector="edit-' + filter_selector + '-collapsible"] ' + settings.list_selector
+    );
 
     // In case of multiple instances of a filter, we need to key them.
     if (bef_list.length > 1) {

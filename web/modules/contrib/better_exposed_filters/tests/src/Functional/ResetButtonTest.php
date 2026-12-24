@@ -7,12 +7,14 @@ namespace Drupal\Tests\better_exposed_filters\Functional;
 use Drupal\Tests\better_exposed_filters\Traits\BetterExposedFiltersTrait;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Test that the reset button works.
  *
  * @group better_exposed_filters
  */
+#[RunTestsInSeparateProcesses]
 class ResetButtonTest extends BrowserTestBase {
   use BetterExposedFiltersTrait;
 

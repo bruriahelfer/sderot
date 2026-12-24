@@ -8,7 +8,7 @@ dependencies:
   - drupal:contextual
   - paragraphs:paragraphs
 
-# Information added by Drupal.org packaging script on 2024-12-06
-version: '3.0.1'
+# Information added by Drupal.org packaging script on 2026-11-11
+version: '3.0.2'
 project: 'paragraphs_edit'
-datestamp: 1733468699
+datestamp: 1794385494

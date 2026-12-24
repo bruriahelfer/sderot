@@ -4,6 +4,7 @@ namespace Drupal\Tests\better_exposed_filters\Kernel\Plugin\sort;
 
 use Drupal\Tests\better_exposed_filters\Kernel\BetterExposedFiltersKernelTestBase;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the links sort widget (i.e. "bef_links").
@@ -12,6 +13,7 @@ use Drupal\views\Views;
  *
  * @see \Drupal\better_exposed_filters\Plugin\better_exposed_filters\sort\Links
  */
+#[RunTestsInSeparateProcesses]
 class LinksSortWidgetKernelTest extends BetterExposedFiltersKernelTestBase {
 
   /**

@@ -1,6 +1,11 @@
 <?php
 
 /**
+ * @file
+ * Install, update and uninstall functions for Views AJAX History.
+ */
+
+/**
  * Implements hook_install().
  */
 function views_ajax_history_install() {
@@ -31,7 +36,7 @@ function views_ajax_history_update_8001() {
       }
     }
     if ($save) {
-      $config->save(TRUE);
+      $config->save();
     }
   }
 }
@@ -51,14 +56,35 @@ function views_ajax_history_update_views_settings_handler() {
 /**
  * Implements hook_uninstall().
  */
-function views_ajax_history_uninstall() {
+function views_ajax_history_uninstall(bool $is_syncing = FALSE) {
   // Disable ajax_history plugin.
-  $config = \Drupal::service('config.factory')->getEditable('views.settings');
+  $config_factory = \Drupal::service('config.factory');
+  $config = $config_factory->getEditable('views.settings');
   $display_extenders = $config->get('display_extenders') ?: [];
   $key = array_search('ajax_history', $display_extenders);
   if ($key !== FALSE) {
     unset($display_extenders[$key]);
     $config->set('display_extenders', $display_extenders);
     $config->save();
+  }
+
+  // During a config sync, the imported views already hold their settings.
+  if ($is_syncing) {
+    return;
+  }
+
+  // Remove the plugin's settings from every view display that has them.
+  foreach ($config_factory->listAll('views.view.') as $view_name) {
+    $view_config = $config_factory->getEditable($view_name);
+    $changed = FALSE;
+    foreach ($view_config->get('display') ?? [] as $display_id => $display) {
+      if (isset($display['display_options']['display_extenders']['ajax_history'])) {
+        $view_config->clear("display.$display_id.display_options.display_extenders.ajax_history");
+        $changed = TRUE;
+      }
+    }
+    if ($changed) {
+      $view_config->save();
+    }
   }
 }

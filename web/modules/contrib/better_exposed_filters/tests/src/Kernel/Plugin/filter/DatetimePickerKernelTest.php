@@ -11,6 +11,7 @@ use Drupal\Tests\better_exposed_filters\Kernel\BetterExposedFiltersKernelTestBas
 use Drupal\views\Plugin\views\filter\FilterPluginBase;
 use Drupal\views\ViewExecutable;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the DatetimePicker filter widget.
@@ -19,6 +20,7 @@ use Drupal\views\Views;
  *
  * @see \Drupal\better_exposed_filters\Plugin\better_exposed_filters\filter\DatetimePicker
  */
+#[RunTestsInSeparateProcesses]
 class DatetimePickerKernelTest extends BetterExposedFiltersKernelTestBase {
 
   /**
@@ -188,20 +190,6 @@ class DatetimePickerKernelTest extends BetterExposedFiltersKernelTestBase {
     $mock->expects($this->any())->method('isAGroup')->willReturn(FALSE);
 
     $this->assertFalse(DatetimePicker::isApplicable($mock));
-  }
-
-  /**
-   * Tests that a filter with a date_handler property is applicable.
-   *
-   * The date_handler property is set dynamically by contrib modules such as
-   * Date API on filter plugins that are not Date subclasses.
-   */
-  public function testIsApplicableForFilterWithDateHandler(): void {
-    $mock = $this->createMock(FilterPluginBase::class);
-    $mock->method('isAGroup')->willReturn(FALSE);
-    $mock->date_handler = TRUE;
-
-    $this->assertTrue(DatetimePicker::isApplicable($mock));
   }
 
   /**

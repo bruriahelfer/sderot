@@ -22,6 +22,7 @@ auto_submit:
     js/auto_submit.js: {}
   dependencies:
     - core/drupal
+    - core/jquery
     - core/once
     - core/drupal.debounce
 
