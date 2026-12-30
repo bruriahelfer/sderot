@@ -176,6 +176,8 @@
                 @include res(s-m-l){
                     width: 100%;
                 }
+            }
+            > .views-row{
                 &:nth-child(2), &:nth-child(3n+2){
                     margin-left: 0;
                 }
