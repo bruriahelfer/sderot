@@ -171,7 +171,7 @@
             margin-left: 0;
         }
         &.number-of-rows-2{
-            > .views-row,  > .paragraph{
+            > .views-row:nth-child(1), > .views-row:nth-child(2),  > .paragraph{
                 width: calc(50% - 18px);
                 @include res(s-m-l){
                     width: 100%;
