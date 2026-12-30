@@ -15,6 +15,7 @@
             > a{
                 flex-direction: column;
                 display: flex;
+                width: 100%;
             }
          }
         > .paragraph, > .views-row{
@@ -177,7 +178,7 @@
                     width: 100%;
                 }
             }
-            > .views-row{
+            > .views-row, > .paragraph{
                 &:nth-child(2), &:nth-child(3n+2){
                     margin-left: 0;
                 }
